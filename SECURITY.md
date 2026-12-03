@@ -28,9 +28,10 @@ runbook of its own, IPHONE.md, since little of this applies to it as written.
 | [8. The router](#8-the-router) | | Yes |
 | [9. Untrusted networks](#9-untrusted-networks) | Yes | |
 | [10. If a machine is lost or stolen](#10-if-a-machine-is-lost-or-stolen) | Yes | Yes |
+| [11. Post-quantum cryptography](#11-post-quantum-cryptography) | Yes | Yes |
 
 The monthly update checks the settings it can read
-([section 11](#11-what-the-monthly-update-checks)).
+([section 12](#12-what-the-monthly-update-checks)).
 
 ---
 
@@ -636,35 +637,133 @@ In this order:
    itself: reset it with the provider
 5. **KeePassXC**: if the master password is weak, or the machine was taken
    unlocked, change it, then the passwords that matter most
-6. **The age key**: treat everything encrypted to it as readable by whoever has
-   the machine: make a new key and encrypt again to it
+6. **ferry's keys**: each project's key opens everything on its hub. From
+   another machine at home, in each project's folder, `ferry retire <host>`
+   with the lost machine's name drops its slot, then section 11's three
+   `ferry rekey` steps give the others a new key
 
 ---
 
-## 11. What the monthly update checks
+## 11. Post-quantum cryptography
+
+RSA and the elliptic curves (X25519, Ed25519, P-256), which most public-key
+cryptography uses, fall to a large enough quantum computer. None exists yet,
+but what they encrypt can be recorded today and opened once one does, and in
+December 2026
+[NSA told](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+the operators of national security systems to move to post-quantum
+cryptography now. So what encrypts moves first. A key that signs, or logs you
+in, can be forged only once such a computer exists, so it moves when the
+service that checks it takes a post-quantum key.
+
+Every post-quantum algorithm here is a hybrid: a NIST standard, ML-KEM to
+agree on a key or ML-DSA to sign, combined with X25519 or Ed25519, so it's at
+least as strong as the classical one alone.
+
+| What | Algorithm | Post-quantum |
+|---|---|---|
+| SSH connections | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Yes, where the server offers it; macOS needs the setting below |
+| Helium's HTTPS | `X25519MLKEM768` key exchange, Chromium's default | Yes, where the site offers it |
+| KeePassXC's databases | AES-256, ChaCha20 or Twofish: 256-bit symmetric | Nothing to move: against a quantum computer, a 256-bit key keeps 128 bits of strength |
+| ferry's hub | age, to an X25519 key per project | Not yet (below) |
+| SSH keys: GitHub login, commit signing | RSA, Ed25519 | Not yet: GitHub takes no post-quantum key |
+| KeePassXC's passkeys | ES256 or EdDSA, whichever the site asks for | Not yet: KeePassXC makes no post-quantum passkey |
+
+**SSH connections.** OpenSSH offers a post-quantum key exchange first, and
+GitHub takes `mlkem768x25519-sha256` and `sntrup761x25519-sha512`. What a
+connection uses, on macOS and Arch:
+
+```sh
+ssh -vT git@github.com 2>&1 | grep 'kex: algorithm'
+```
+
+and on Windows, `ssh -vT git@github.com 2>&1 | Select-String 'kex: algorithm'`.
+`mlkem768x25519-sha256` and `sntrup761x25519-sha512`, with or without
+`@openssh.com`, are post-quantum; `curve25519-sha256` and the `ecdh-sha2-` ones
+aren't.
+
+- **macOS** puts `ecdh-sha2-nistp256` first:
+  `/etc/ssh/ssh_config.d/100-macos.conf` includes `/etc/ssh/crypto.conf`, a
+  link to `crypto/apple.conf`, whose `KexAlgorithms ^ecdh-sha2-nistp256` moves
+  it to the front. ssh keeps the first value it reads for an option, and reads
+  `ssh_config.d` in name order, so a file there that sorts first puts the
+  post-quantum ones back in front, for every account on the Mac:
+
+  ```sh
+  echo 'KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512' | sudo tee /etc/ssh/ssh_config.d/050-post-quantum.conf
+  ```
+
+  `ssh -G github.com | grep ^kexalgorithms` then starts with
+  `mlkem768x25519-sha256`
+- **Arch**: OpenSSH 10.6 offers `mlkem768x25519-sha256` first. Nothing to set
+- **Windows**: its own OpenSSH, which git uses (section 5), offers a
+  post-quantum key exchange first from version 9.0 (`ssh -V`). Nothing to set
+
+The monthly update flags an ssh that offers github.com anything else first.
+
+**ferry's hub.** ferry encrypts what it puts on the hub with age, through
+pyrage, to one key per project, `~/.config/ferry/<project>/identity`
+(`~\.config\ferry\` on Windows). Whoever copies the hub's files can open them
+once X25519 falls, so these keys move first. pyrage 1.4.0 makes only X25519
+keys; age's post-quantum key, `age1pq1…`, ML-KEM-768 with X25519, comes with its
+move to rage 0.13, and ferry makes that kind once it's on that pyrage. A key is
+post-quantum when its public key starts with `age1pq1`:
+
+```sh
+grep -h '^# public key' ~/.config/ferry/*/identity | cut -c1-22
+```
+
+Then, for each project, at home, with the share mounted:
+
+1. On one machine, in the project's folder, `ferry rekey`: a new key, and this
+   machine's slot on the hub encrypted again to it. The old key stays beside
+   it as `identity.old-<stamp>`, to read the other machines' slots
+2. Copy the new `identity` over the old one on each other machine, by the USB
+   stick, never through the share, and run `ferry` there, which encrypts its
+   slot again
+3. Once every machine has synced, delete the project's `identity.old-*` on
+   each
+
+A copy of the hub made before the rekey, such as a backup of the share, stays
+readable with the old key.
+
+**Keys that sign.** OpenSSH 10.6 makes post-quantum SSH keys,
+`ssh-keygen -t mldsa44-ed25519`, ML-DSA-44 with Ed25519, but GitHub doesn't
+take them, and each machine that signs or checks a signature with one needs
+OpenSSH 10.6 or later. `github` and `signing_key` (section 5) stay RSA and
+Ed25519 until GitHub lists the type among its supported keys. KeePassXC's
+passkeys use what each site asks for, ES256 or EdDSA; a post-quantum one needs
+ML-DSA in both KeePassXC and the site.
+
+---
+
+## 12. What the monthly update checks
 
 It lists what isn't as set under **Security** in what's left at the end:
 
 - **macOS** (`mac/steps/80-settings.zsh`): the password as soon as the screen
   locks, the firewall and stealth mode, AirPlay Receiver off, *Security
   Responses and system files* on, section 3's share name: each mounted
-  share's name in `/etc/hosts` and `/etc/nsmb.conf`'s three lines; and
+  share's name in `/etc/hosts` and `/etc/nsmb.conf`'s three lines;
   section 9's DNS over HTTPS profile: installed, matching
-  `mac/dns-over-https.sh`, and Enabled
+  `mac/dns-over-https.sh`, and Enabled; and section 11's post-quantum key
+  exchange first in ssh
 - **Windows** (`powershell/steps/80-settings.ps1`): the firewall on for all
   three profiles, Defender's real-time protection, section 3's share name:
   each mapped share's name in the hosts file, LLMNR off, NetBIOS off on each
   connected adapter, and an SMB client that requires signing, refuses guest
   logins and has no SMB 1; and DNS over TLS on, DNS over HTTPS off, and a TLS
   host with no plain fallback for each DNS server a connected adapter has
-  (MIGRATION.windows.md section 5.6)
+  (MIGRATION.windows.md section 5.6); and section 11's post-quantum key
+  exchange first in Windows' own ssh
 - **Arch** (`arch/steps/80-settings.zsh`): ufw enabled and on, section 3's
   LLMNR off, and `sign` on each SMB share in `/etc/fstab` with its login
   readable only by root, and DNS over TLS:
   systemd-resolved running, in strict mode globally and on each link with DNS
   servers, and `/etc/resolv.conf` pointing at it (MIGRATION.arch.md section 1);
-  and section 7's KeePassXC Secret Service on, and no gh token in plain text
-  in `~/.config/gh/hosts.yml`
+  section 7's KeePassXC Secret Service on, and no gh token in plain text
+  in `~/.config/gh/hosts.yml`; and section 11's post-quantum key exchange
+  first in ssh
 
 On all three, more come up under other headings: a missing `rpc-secret=`
 in aria2's config under **aria2** (`51-aria2`), and under **Reset**, a Helium

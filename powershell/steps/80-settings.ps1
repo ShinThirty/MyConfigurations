@@ -1,7 +1,7 @@
 # What a Windows update can quietly reset: the section 5 settings, Edge's removal, Helium's
 # policies, link handlers and new tab page, KeePassXC's settings and Run entry, the GlazeWM
 # workspace number's place in the tray, the display scale, the Run entries apps put back, and
-# SECURITY.md's firewall, Defender and share name
+# SECURITY.md's firewall, Defender, share name and ssh key exchange
 
 @{
     Update = {
@@ -153,11 +153,20 @@
                 }
             }
         }
+        # SECURITY.md section 11: Windows' own ssh, which git uses, offers a post-quantum key exchange first,
+        # as OpenSSH does from 9.0 unless a KexAlgorithms line says otherwise
+        $ssh = "$env:SystemRoot\System32\OpenSSH\ssh.exe"
+        if (Test-Path $ssh) {
+            $kex = ((& $ssh -G github.com 2>$null | Where-Object { $_ -like 'kexalgorithms *' }) -split '[ ,]')[1]
+            if ($kex -notmatch '^(mlkem|sntrup)') {
+                $insecure.Add("ssh offers github.com $($kex ? $kex : 'no key exchange') first, which isn't post-quantum: Windows' OpenSSH is older than 9.0 (ssh -V), or a KexAlgorithms line in ~\.ssh\config or $env:ProgramData\ssh\ssh_config puts it there (SECURITY.md section 11)")
+            }
+        }
         if ($insecure) {
             Write-Warn "$($insecure.Count) of SECURITY.md's settings not as it says, listed below"
             $insecure | ForEach-Object { $todo.Add("Security: $_") }
         } else {
-            Write-Ok "the firewall and Defender are on, LLMNR and NetBIOS off, SMB signed, and DNS over TLS"
+            Write-Ok "the firewall and Defender are on, LLMNR and NetBIOS off, SMB signed, DNS over TLS, and ssh's key exchange post-quantum"
         }
     }
 }

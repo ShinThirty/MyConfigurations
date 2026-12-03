@@ -4,9 +4,10 @@
 # firmware's boot order (MIGRATION.windows.md section 4). And the firewall,
 # LLMNR, SMB signing and logins, and KeePassXC's Secret Service SECURITY.md has
 # you set up, and the DNS over TLS MIGRATION.arch.md section 1 does, which Arch
-# doesn't come with. And KeePassXC's settings from keepassxc/keepassxc.ini and
-# keepassxc_local.ini, and its start at login, Helium's new tab page and its
-# start once Login is unlocked, and the night light's timer.
+# doesn't come with, and ssh's post-quantum key exchange, which it does. And
+# KeePassXC's settings from keepassxc/keepassxc.ini and keepassxc_local.ini,
+# and its start at login, Helium's new tab page and its start once Login is
+# unlocked, and the night light's timer.
 
 update() {
   info 'Settings'
@@ -127,6 +128,16 @@ update() {
     todo+=("Security: gh's GitHub token is in plain text in $hosts; with KeePassXC's Login database unlocked, gh auth logout, then gh auth login, moves it there (SECURITY.md section 7)")
   elif [[ -f $hosts ]]; then
     ok "gh's token isn't in plain text"
+  fi
+
+  # SECURITY.md section 11: ssh, git's included, offers a post-quantum key
+  # exchange first, as OpenSSH does unless a KexAlgorithms line says otherwise
+  local kex=$(ssh -G github.com 2>/dev/null | awk '$1 == "kexalgorithms" { split($2, a, ","); print a[1] }')
+  if [[ $kex == (mlkem|sntrup)* ]]; then
+    ok "ssh offers a post-quantum key exchange first, $kex"
+  else
+    warn "ssh's key exchange isn't post-quantum, listed below"
+    todo+=("Security: ssh offers github.com ${kex:-no key exchange} first, which isn't post-quantum: a KexAlgorithms line in ~/.ssh/config or /etc/ssh/ssh_config.d puts it there (SECURITY.md section 11)")
   fi
 
   # A new tab opens helium/newtab.html through the custom-ntp flag

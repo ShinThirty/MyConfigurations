@@ -154,9 +154,6 @@ brew install age awscli bottom dive duf fastfetch gh jless jq nano ncdu nmap sd 
 brew install hashicorp/tap/terraform   # needs: brew tap hashicorp/tap
 ```
 
-`age` is the one with a hard dependency elsewhere — the encryption identity in
-[section 4](#4-personal-data-to-bring-over) is useless without it.
-
 **In the Brewfile but needs setup after install:**
 
 | App | What to redo |
@@ -264,7 +261,6 @@ None of this is in the repo. Decide case by case what you actually still need.
 | What | Notes |
 |---|---|
 | Password manager database | Nothing to copy: the one in use is on the network share, which KeePassXC opens at home (section 3). Away from home it opens a copy in `~/.local/share/keepass/`, which `keepassxc/sync.sh` makes from the share's and keeps read-only, so nothing is saved where the share never sees it. Run it by hand at home before you leave; KeePassXC's start at login can't, since macOS won't let a script launchd starts read files on the share. The read-only is the file's mode and macOS's immutable flag (`chflags nouchg` lifts it); the monthly update flags a copy that's writable, or behind the share's. |
-| Encryption identity | The age key. Anything encrypted to it is **unrecoverable** without this file — copy it or lose access. |
 | Broker / API credential file | Plaintext keys. Copy directly, never into this repo. Rotating them as part of the move is the safer play. |
 | Trading working dir | Local SQLite DB plus scratch subdirectories. |
 | `~/.aws/config` | Profile definitions only, no secrets. Copy it, then re-authenticate; the `login/cache` and `cli/cache` dirs are disposable. |
@@ -498,9 +494,9 @@ and runs the cleanup below. It ends with what's left, which is some of:
 - **Security** — a setting from SECURITY.md that isn't as it says: the screen
   lock, the firewall and stealth mode, AirPlay Receiver, the automatic
   security updates, a mounted share's name not in `/etc/hosts`, a line
-  missing from `/etc/nsmb.conf`, or the DNS over HTTPS profile missing or
-  switched off
-  ([SECURITY.md section 11](SECURITY.md#11-what-the-monthly-update-checks));
+  missing from `/etc/nsmb.conf`, the DNS over HTTPS profile missing or
+  switched off, or ssh offering a key exchange that isn't post-quantum first
+  ([SECURITY.md section 12](SECURITY.md#12-what-the-monthly-update-checks));
   or Wi-Fi networks the cleanup didn't forget, below
 - **Claude Code** — `~/.claude/settings.json` isn't valid JSON, so the script
   couldn't turn its update checks back off. Fix it and run the update again

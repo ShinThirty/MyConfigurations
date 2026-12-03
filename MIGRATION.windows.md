@@ -74,7 +74,7 @@ is gone.
 $B = 'D:\Migration'
 $items = @(
     # keys and secrets (sections 8, 12)
-    '.ssh', '.config\age', '.aws', '.trading', '.tradingrc'
+    '.ssh', '.aws', '.trading', '.tradingrc'
     # Claude Code (section 12)
     '.claude', '.claude.json'
     # local folders that are NOT in OneDrive ('Documents' here is the local leftover,
@@ -1092,7 +1092,7 @@ value directly.
 | `osulazer` (games) | Point it back at the SSD — see the data table |
 | `steam` (games) | Settings → Storage → add `D:\SteamLibrary`; the games there are picked up without re-downloading. Steam Cloud restores most configs; the fallback is `D:\Migration\home\scoop\persist\steam\userdata` → `~\scoop\persist\steam\userdata` (scoop junctions `userdata` there). The Home install had the vendor installer, so that backup's copy is `D:\Migration\steam-userdata` |
 | `uv` | The manifest sets `UV_CACHE_DIR` to `~\scoop\persist\uv\cache`, and again on every `scoop update`, so the old `D:\uv-cache` setting doesn't come back on its own. The projects are on D:, and uv hardlinks from the cache into a venv, which can't cross drives, so junction the cache there: `New-Item -ItemType Junction ~\scoop\persist\uv\cache -Target D:\uv-cache`. Pass `--cache-dir D:\uv-cache` to `uv cache clean` and `size` — through the junction, `clean` deletes the link (uv then quietly starts a new cache on C:) and `size` reports 0. `uv cache prune` deletes only entries inside the cache, so the monthly cleanup runs it as is, and the monthly update flags the link if it's gone ([section 15](#15-monthly-updates)) |
-| `age`, `aws`, `terraform`, `deno`, `jid`, `fastfetch` | General CLI — none of it is referenced by this repo's configs. `age` matters: the encrypted files in the data table are useless without it |
+| `age`, `aws`, `terraform`, `deno`, `jid`, `fastfetch` | General CLI — none of it is referenced by this repo's configs |
 | `ventoy` | Only for rebuilding the install stick |
 | `vortex` (games) | Copy `D:\Migration\home\AppData\Roaming\Vortex\` to `%APPDATA%\Vortex\` before the first launch (profiles, load order, settings) — the scoop package doesn't persist it elsewhere. Its mods and downloads aren't on C:. The package unpacks the vendor setup without running it, so nothing installs the .NET runtime its mod installer (`ModInstallerIPC`) needs: .NET 9 Desktop, any 9.x but not 10. `scoop install versions/windowsdesktop-runtime-9.0` from an **elevated** shell — the manifest refuses to run otherwise, so `scoop import` unelevated skips it |
 | `helium` (extras) | The browser. Restore its profile before the first start, then the steps [below](#helium) |
@@ -1197,7 +1197,6 @@ link handler that has changed.
 | What | Notes |
 |---|---|
 | Desktop, Documents, Pictures | In OneDrive, not in the backup. LTSC doesn't ship OneDrive, so install it from Microsoft's standalone installer (`https://go.microsoft.com/fwlink/?linkid=844652`, signed by Microsoft Corporation). Sign in, then turn on backup for all three when it offers, or later under OneDrive settings → Sync and backup → Manage back up ([section 13](#13-known-gotchas)). Do this **before** [section 7](#7-clone-and-link), so `install_modules.ps1` writes the profile stub straight into OneDrive's Documents — the old stub and modules sync back there anyway |
-| Encryption identity / encrypted files | `~\.config\age\`. Anything encrypted to the age key is **unrecoverable** without it |
 | Broker / API credential files, trading working dir | Dotfiles and a dot-directory in `~`. Copy directly, never into this repo |
 | `~\.aws\` | Profile config; re-authenticate |
 | `~\.config\helium-newtab\links.js`, `ignore` | The links on Helium's new tab page ([below](#helium)), and the sites the monthly update never suggests one for. The page's notes are in Helium's profile, so they come with it |
@@ -1386,8 +1385,9 @@ open, and runs the cleanup below. It ends with what's left, which is some of:
 - **Security** — the firewall off for a network profile, Defender's
   real-time protection off, the share's name not in the hosts file, LLMNR or
   NetBIOS on, SMB signing no longer required, guest logins allowed or SMB 1
-  installed, or a DNS server without TLS only ([section 5.6](#56-dns-over-tls),
-  [SECURITY.md section 11](SECURITY.md#11-what-the-monthly-update-checks))
+  installed, a DNS server without TLS only ([section 5.6](#56-dns-over-tls)), or
+  ssh offering a key exchange that isn't post-quantum first
+  ([SECURITY.md section 12](SECURITY.md#12-what-the-monthly-update-checks))
 - **Claude Code** — a native copy its updater left in `~\.local` to delete
   ([section 12.1](#121-apps)), or a `~\.claude\settings.json` that isn't valid
   JSON, so the script couldn't turn its update checks back off. Fix it and run

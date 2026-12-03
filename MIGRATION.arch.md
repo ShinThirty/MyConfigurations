@@ -399,7 +399,6 @@ None of this is in the repo. Decide case by case what you actually still need.
 |---|---|
 | Password manager database | KeePassXC opens it from the network share, `/mnt/tp-share/Password/shinthirty.kdbx`, so there's nothing to copy. `keepassxc/sync.sh` is the Mac's: a read-only copy for a laptop away from home, which the desktop doesn't need. |
 | KeePassXC's Login database | `~/.local/share/keepassxc/login.kdbx`, with its folder: the keychain ([section 2](#2-clone-and-bootstrap)). Copy it, or make a new one, and each app asks for its secret again. |
-| Encryption identity | The age key under `~/.config/age`. Anything encrypted to it is **unrecoverable** without this file — copy it or lose access. |
 | Broker / API credential file | Plaintext keys. Copy directly, never into this repo. Rotating them as part of the move is the safer play. |
 | Trading working dir | Local SQLite DB plus scratch subdirectories. |
 | `~/.aws/config` | Profile definitions only, no secrets. Copy it, then re-authenticate; the `login/cache` and `cli/cache` dirs are disposable. |
@@ -673,10 +672,11 @@ open, and runs the cleanup below. It ends with what's left, which is some of:
   pacman upgraded Hyprland: the errors are above the list, and a newer KooL
   release may fix them
 - **Security**: ufw off or not installed, LLMNR on, an SMB share in
-  `/etc/fstab` without `sign` or with a login you can read without root, or
-  DNS that can go out in plain text
+  `/etc/fstab` without `sign` or with a login you can read without root,
+  DNS that can go out in plain text, or ssh offering a key exchange that
+  isn't post-quantum first
   ([section 1](#1-install-arch),
-  [SECURITY.md section 11](SECURITY.md#11-what-the-monthly-update-checks))
+  [SECURITY.md section 12](SECURITY.md#12-what-the-monthly-update-checks))
 - **aria2**: a unit that isn't enabled: `systemctl --user enable --now` it
   ([section 2](#2-clone-and-bootstrap)); or a config without an RPC secret
   ([SECURITY.md section 6](SECURITY.md#6-aria2s-rpc-secret))
