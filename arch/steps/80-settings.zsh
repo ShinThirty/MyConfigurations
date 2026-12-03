@@ -2,12 +2,12 @@
 # changed alone and writes a .pacnew, which 20-pacman merges. Windows Update can,
 # on this dual-boot machine, by putting Windows Boot Manager first in the
 # firmware's boot order (MIGRATION.windows.md section 4). And the firewall,
-# LLMNR, SMB signing and logins, and KeePassXC's Secret Service SECURITY.md has
-# you set up, and the DNS over TLS MIGRATION.arch.md section 1 does, which Arch
-# doesn't come with, and ssh's post-quantum key exchange, which it does. And
-# KeePassXC's settings from keepassxc/keepassxc.ini and keepassxc_local.ini,
-# and its start at login, Helium's new tab page and its start once Login is
-# unlocked, and the night light's timer.
+# LLMNR, SMB signing and logins, sshd, and KeePassXC's Secret Service
+# SECURITY.md has you set up, and the DNS over TLS MIGRATION.arch.md section 1
+# does, which Arch doesn't come with, and ssh's post-quantum key exchange,
+# which it does. And KeePassXC's settings from keepassxc/keepassxc.ini and
+# keepassxc_local.ini, and its start at login, Helium's new tab page and its
+# start once Login is unlocked, and the night light's timer.
 
 update() {
   info 'Settings'
@@ -55,6 +55,38 @@ update() {
     todo+=("Security: ${(j:, :)exposed}'s login is in /etc/fstab or a credentials file you can read, so any program running as you can read it too; move it to a file only root can read (SECURITY.md section 3)")
   elif (( shares )); then
     ok "SMB shares' logins are readable only by root"
+  fi
+
+  # The desktop's sshd takes keys only, on IPv4 only, and ufw lets port 22 in
+  # from the home network's range only (SECURITY.md sections 2 and 3)
+  if systemctl is-enabled --quiet sshd.service 2>/dev/null; then
+    local conf=$(sshd -G 2>/dev/null) key have loose=()
+    local -A want=(PasswordAuthentication no KbdInteractiveAuthentication no AddressFamily inet)
+    local -A means=(
+      PasswordAuthentication 'it takes passwords'
+      KbdInteractiveAuthentication 'it takes passwords through PAM'
+      AddressFamily 'it listens on IPv6 too'
+    )
+    if [[ -z $conf ]]; then
+      loose+=("sshd -G printed nothing, so its settings couldn't be read: sudo sshd -t says why (SECURITY.md section 3)")
+    else
+      for key in ${(k)want}; do
+        have=$(awk -v k=${(L)key} 'tolower($1) == k { print $2; exit }' <<<$conf)
+        [[ $have == $want[$key] ]] ||
+          loose+=("sshd's $key is ${have:-unset}, not $want[$key], so $means[$key]: set it in /etc/ssh/sshd_config.d/10-lan-only.conf (SECURITY.md section 3)")
+      done
+    fi
+    # A rule with no source (-s) takes port 22 from any network. Through cat,
+    # since awk exits 2 when a file is missing, whatever it found
+    cat /etc/ufw/user.rules /etc/ufw/user6.rules 2>/dev/null |
+      awk '/^-A ufw-user-input / && / --dport 22 / && / -j (ACCEPT|ufw-user-limit)/ && !/ -s / { found = 1 } END { exit !found }' &&
+      loose+=("ufw lets port 22 in from any network: allow it from the home network's range, then delete the open rule by its number in sudo ufw status numbered (SECURITY.md section 2)")
+    if (( $#loose )); then
+      warn "sshd is more open than SECURITY.md says, listed below"
+      todo+=("Security: "${^loose})
+    else
+      ok 'sshd takes keys only, on IPv4, from one network range'
+    fi
   fi
 
   # MIGRATION.arch.md section 1: systemd-resolved sends every lookup over TLS,

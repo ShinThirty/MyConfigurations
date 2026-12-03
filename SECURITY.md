@@ -110,20 +110,24 @@ Remove-NetFirewallRule -DisplayName Allow-P2P-TCP, Allow-P2P-UDP
 the monthly update checks them.
 
 **Arch.** Nothing filters by default. ufw, with only aria2's BitTorrent ports
-open:
+open, and on the desktop, sshd's from the home network
+([section 3](#3-what-listens-on-the-network)). `<home-range>` is your
+network's, from `ip -4 addr`, such as `192.168.1.0/24`:
 
 ```sh
 sudo pacman -S ufw
 sudo ufw default deny incoming
 sudo ufw allow 6881:6999/tcp    # aria2: BitTorrent peers, which the router forwards here
 sudo ufw allow 6881:6999/udp    # aria2: DHT
+sudo ufw allow from <home-range> to any port 22 proto tcp    # sshd, desktop only
 sudo systemctl enable --now ufw.service
 sudo ufw enable
 sudo ufw status verbose
 ```
 
 It isn't in `pkglist.arch`, which holds only what this repo's configs need. The
-monthly update checks that it's enabled and on. Two things to know:
+monthly update checks that it's enabled and on, and flags a rule that lets port
+22 in from any network. Two things to know:
 
 - Docker writes rules of its own for published ports, ahead of ufw's, so
   `-p 8080:80` is open to the network whatever ufw says. Publish to loopback
@@ -175,6 +179,25 @@ profile keeps them off the network.
 ```sh
 sudo ss -tulpn | grep -Ev '127\.0\.0\.|\[::1\]'
 ```
+
+On the desktop, sshd listens on port 22, so the Macs can log in from home. It
+takes keys only, on IPv4 only; ufw lets port 22 in from the home network only
+(section 2), and the router forwards nothing to it (section 8). A drop-in sets
+the first two:
+
+```sh
+printf 'AddressFamily inet\nPasswordAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/10-lan-only.conf
+sudo systemctl enable sshd.service
+sudo systemctl restart sshd.service
+```
+
+Arch's own drop-in, `99-archlinux.conf`, turns off keyboard-interactive
+logins, the other way in with a password. `AddressFamily inet` keeps sshd off
+IPv6, where the desktop's addresses can be reachable from the internet
+(section 8). Each Mac's login key is a line in the desktop's
+`~/.ssh/authorized_keys`, and a comment naming the Mac tells them apart
+(section 10). `sshd -G` shows the settings in effect, and the monthly update
+flags any of the three that changes.
 
 **On all three**, expect aria2's BitTorrent ports, 6881–6999, while a torrent
 is active, and its RPC on 6800, on loopback only: `rpc-listen-all=false` in
@@ -628,7 +651,9 @@ In this order:
    and a commit made on the lost machine shows its signing key's:
    `git log -1 --format=%GF <commit>`. The machine that replaces it gets new
    keys: add the new signing key's line to `~/.ssh/allowed_signers` and keep
-   the old one, or the lost machine's past commits stop verifying
+   the old one, or the lost machine's past commits stop verifying. A Mac's
+   login key for the desktop goes too: its line in the desktop's
+   `~/.ssh/authorized_keys` (section 3)
 3. **Sign it out**: your Apple Account's device list, Google (Security → Your
    devices), GitHub (Settings → Sessions), Discord, Proton (account.proton.me,
    its sessions), and the brokers
@@ -662,12 +687,15 @@ least as strong as the classical one alone.
 
 | What | Algorithm | Post-quantum |
 |---|---|---|
-| SSH connections | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Yes, where the server offers it; macOS needs the setting below |
-| Helium's HTTPS | `X25519MLKEM768` key exchange, Chromium's default | Yes, where the site offers it |
+| SSH connections, the desktop's sshd included | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Yes, where the server offers it; macOS needs the setting below |
+| HTTPS: Helium, and command-line tools such as gh, aws and curl | `X25519MLKEM768` key exchange, the default in Chromium, OpenSSL 3.5 and later, and Go 1.24 and later | Yes, where the server offers it: AWS's and Cloudflare's do, GitHub's doesn't yet |
+| DNS over TLS (Arch, Windows) and over HTTPS (macOS) | The same, to the resolver | Yes on Arch, with Cloudflare's; on macOS and Windows, the OS's own TLS decides |
 | KeePassXC's databases | AES-256, ChaCha20 or Twofish: 256-bit symmetric | Nothing to move: against a quantum computer, a 256-bit key keeps 128 bits of strength |
+| The share | An NTLMv2 login and SMB signing: no public-key cryptography | Nothing to move. What crosses the network is signed, not encrypted, so what's sensitive on the share encrypts itself: KeePassXC's database, ferry's hub |
 | ferry's hub | age, to an X25519 key per project | Not yet (below) |
-| SSH keys: GitHub login, commit signing | RSA, Ed25519 | Not yet: GitHub takes no post-quantum key |
-| KeePassXC's passkeys | ES256 or EdDSA, whichever the site asks for | Not yet: KeePassXC makes no post-quantum passkey |
+| Proton VPN, on the laptops (section 9) | WireGuard: X25519 | Not yet: Proton VPN has no post-quantum option |
+| SSH keys: GitHub login, commit signing, the Macs' logins to the desktop | RSA, Ed25519 | Not yet (below) |
+| KeePassXC's passkeys, and KeeShare's key | ES256 or EdDSA, whichever the site asks for; RSA | Not yet: KeePassXC makes neither post-quantum |
 
 **SSH connections.** OpenSSH offers a post-quantum key exchange first, and
 GitHub takes `mlkem768x25519-sha256` and `sntrup761x25519-sha512`. What a
@@ -700,6 +728,18 @@ aren't.
   post-quantum key exchange first from version 9.0 (`ssh -V`). Nothing to set
 
 The monthly update flags an ssh that offers github.com anything else first.
+The desktop's sshd (section 3) offers the post-quantum ones first too, and the
+client's order decides, so a Mac set as above logs in to it post-quantum.
+
+**HTTPS and DNS.** Nothing to set: the client offers `X25519MLKEM768`, and the
+server decides. On Arch, this shows what a server negotiates, here GitHub's:
+
+```sh
+openssl s_client -connect github.com:443 -brief </dev/null 2>&1 | grep -iE 'group|temp key'
+```
+
+`X25519MLKEM768` is post-quantum; a `Peer Temp Key` of `X25519` isn't. gh's
+token, which travels to GitHub over HTTPS, waits on GitHub.
 
 **ferry's hub.** ferry encrypts what it puts on the hub with age, through
 pyrage, to one key per project, `~/.config/ferry/<project>/identity`
@@ -728,12 +768,19 @@ A copy of the hub made before the rekey, such as a backup of the share, stays
 readable with the old key.
 
 **Keys that sign.** OpenSSH 10.6 makes post-quantum SSH keys,
-`ssh-keygen -t mldsa44-ed25519`, ML-DSA-44 with Ed25519, but GitHub doesn't
-take them, and each machine that signs or checks a signature with one needs
-OpenSSH 10.6 or later. `github` and `signing_key` (section 5) stay RSA and
-Ed25519 until GitHub lists the type among its supported keys. KeePassXC's
-passkeys use what each site asks for, ES256 or EdDSA; a post-quantum one needs
-ML-DSA in both KeePassXC and the site.
+`ssh-keygen -t mldsa44-ed25519`, ML-DSA-44 with Ed25519, and each machine that
+signs or checks a signature with one needs OpenSSH 10.6 or later.
+
+- `github` and `signing_key` (section 5) stay RSA and Ed25519 until GitHub
+  lists the type among its supported keys
+- The Macs' logins to the desktop: its sshd already has a post-quantum host
+  key, `/etc/ssh/ssh_host_mldsa44_ed25519_key`, and takes post-quantum login
+  keys. A Mac's key moves once macOS's own ssh is 10.6 or later (`ssh -V`).
+  Homebrew's `openssh` is, but has no Keychain integration, which section 5's
+  passphrases rely on
+- KeePassXC's passkeys use what each site asks for, ES256 or EdDSA; a
+  post-quantum one needs ML-DSA in both KeePassXC and the site. KeeShare signs
+  what it shares with an RSA key KeePassXC keeps per machine
 
 ---
 
@@ -757,8 +804,9 @@ It lists what isn't as set under **Security** in what's left at the end:
   (MIGRATION.windows.md section 5.6); and section 11's post-quantum key
   exchange first in Windows' own ssh
 - **Arch** (`arch/steps/80-settings.zsh`): ufw enabled and on, section 3's
-  LLMNR off, and `sign` on each SMB share in `/etc/fstab` with its login
-  readable only by root, and DNS over TLS:
+  LLMNR off, `sign` on each SMB share in `/etc/fstab` with its login
+  readable only by root, and sshd taking keys only, on IPv4 only, with no ufw
+  rule letting port 22 in from any network; DNS over TLS:
   systemd-resolved running, in strict mode globally and on each link with DNS
   servers, and `/etc/resolv.conf` pointing at it (MIGRATION.arch.md section 1);
   section 7's KeePassXC Secret Service on, and no gh token in plain text

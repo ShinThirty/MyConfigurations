@@ -150,7 +150,7 @@ want, skip what you don't.
 what you actually miss:
 
 ```sh
-brew install age awscli bottom dive duf fastfetch gh jless jq nano ncdu nmap sd wget
+brew install awscli bottom dive duf fastfetch gh jless jq nano ncdu nmap sd wget
 brew install hashicorp/tap/terraform   # needs: brew tap hashicorp/tap
 ```
 
