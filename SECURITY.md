@@ -402,8 +402,9 @@ ssh-add $HOME\.ssh\github $HOME\.ssh\signing_key
 
 Git for Windows runs its own ssh and ssh-keygen, which can't reach that
 service, so `git/gitconfig.windows`'s `[core]` and `[gpg "ssh"]` sections point
-git at Microsoft's builds. ssh is scoop's `openssh`, since Windows' own has no
-post-quantum key exchange (section 11), and ssh-keygen is Windows' own:
+git at Microsoft's builds. ssh is scoop's `openssh`, which keeps up with
+Microsoft's releases, post-quantum key exchange included (section 11), and
+ssh-keygen is Windows' own:
 
 ```
 [core]
@@ -688,19 +689,21 @@ least as strong as the classical one alone.
 
 | What | Algorithm | Post-quantum |
 |---|---|---|
-| SSH connections, the desktop's sshd included | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Yes, where the server offers it; macOS needs the setting below, and on Windows only scoop's ssh, which git uses, has it |
-| HTTPS: Helium, and command-line tools such as gh, aws and curl | `X25519MLKEM768` key exchange, the default in Chromium, OpenSSL 3.5 and later, and Go 1.24 and later | Yes, where the server offers it: AWS's and Cloudflare's do, GitHub's doesn't yet. Not macOS's own curl, whose LibreSSL 3.3.6 offers X25519 only, nor Windows' own TLS, Schannel, which `curl.exe` and PowerShell use: it offers X25519 only |
-| DNS over TLS (Arch, Windows) and over HTTPS (macOS) | The same, to the resolver | Yes on Arch, with Cloudflare's; on macOS and Windows, the OS's own TLS decides, and Windows' offers X25519 only |
+| SSH connections, the desktop's sshd included | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Where the server offers it, with each ssh set as below |
+| HTTPS: Helium, and command-line tools such as gh, aws and curl | `X25519MLKEM768` key exchange | Where both sides offer it. Each tool's TLS library decides; the OS's own, which macOS's `/usr/bin/curl` and Windows' `curl.exe` and PowerShell use, moves only with the OS |
+| DNS over TLS (Arch, Windows) and over HTTPS (macOS) | The same, to the resolver | Where both sides offer it; on macOS and Windows, the OS's own TLS decides |
 | KeePassXC's databases | AES-256, ChaCha20 or Twofish: 256-bit symmetric | Nothing to move: against a quantum computer, a 256-bit key keeps 128 bits of strength |
 | The share | An NTLMv2 login and SMB signing: no public-key cryptography | Nothing to move. What crosses the network is signed, not encrypted, so what's sensitive on the share encrypts itself: KeePassXC's database, ferry's hub |
-| ferry's hub | age, to an X25519 key per project | Not yet (below) |
-| Proton VPN, on the laptops (section 9) | WireGuard: X25519 | Not yet: Proton VPN has no post-quantum option |
-| SSH keys: GitHub login, commit signing, the Macs' logins to the desktop | RSA, Ed25519 | Not yet (below) |
-| KeePassXC's passkeys, and KeeShare's key | ES256 or EdDSA, whichever the site asks for; RSA | Not yet: KeePassXC makes neither post-quantum |
+| ferry's hub | age, to a key per project | When each project's key is an `age1pq1` one (below) |
+| Proton VPN, on the laptops (section 9) | WireGuard: X25519 | Once Proton VPN offers a post-quantum option |
+| SSH keys: GitHub login, commit signing, the Macs' logins to the desktop | RSA, Ed25519 | Once what checks the key takes a post-quantum one (below) |
+| KeePassXC's passkeys, and KeeShare's key | ES256 or EdDSA, whichever the site asks for; RSA | Once KeePassXC makes post-quantum ones |
 
-**SSH connections.** OpenSSH offers a post-quantum key exchange first, and
-GitHub takes `mlkem768x25519-sha256` and `sntrup761x25519-sha512`. What a
-connection uses, on macOS and Arch:
+**SSH connections.** Each ssh offers a post-quantum key exchange first:
+`mlkem768x25519-sha256` or `sntrup761x25519-sha512`, with or without
+`@openssh.com`, both of which GitHub takes. `curve25519-sha256` and the
+`ecdh-sha2-` ones aren't post-quantum. `ssh -Q kex` lists what an ssh has, and
+this shows what a connection uses, on macOS and Arch:
 
 ```sh
 ssh -vT git@github.com 2>&1 | grep 'kex: algorithm'
@@ -708,19 +711,15 @@ ssh -vT git@github.com 2>&1 | grep 'kex: algorithm'
 
 and on Windows, with the ssh git uses,
 `~\scoop\apps\openssh\current\ssh.exe -vT git@github.com 2>&1 | Select-String 'kex: algorithm'`.
-`mlkem768x25519-sha256` and `sntrup761x25519-sha512`, with or without
-`@openssh.com`, are post-quantum; `curve25519-sha256` and the `ecdh-sha2-` ones
-aren't.
 
-- **macOS** puts `ecdh-sha2-nistp256` first:
-  `/etc/ssh/ssh_config.d/100-macos.conf` includes `/etc/ssh/crypto.conf`, a
-  link to `crypto/apple.conf`, whose `KexAlgorithms ^ecdh-sha2-nistp256` moves
-  it to the front. ssh keeps the first value it reads for an option, and reads
-  `ssh_config.d` in name order, so a file there that sorts first puts the
-  post-quantum ones back in front, for every account on the Mac. It needs ssh
-  9.9 or later (`ssh -V`), the first to know both names: an older one stops at
-  the line, with `Bad SSH2 KexAlgorithms`, and connects nowhere, git included,
-  until the file is removed.
+- **macOS**: `/etc/ssh/ssh_config.d/100-macos.conf` includes
+  `/etc/ssh/crypto.conf`, Apple's choice of algorithms, which can put a
+  classical key exchange first. ssh keeps the first value it reads for an
+  option, and reads `ssh_config.d` in name order, so a file there that sorts
+  first keeps the post-quantum ones in front, for every account on the Mac.
+  The Mac's ssh has to know both names, which `ssh -Q kex` lists: one that
+  doesn't stops at the line, with `Bad SSH2 KexAlgorithms`, and connects
+  nowhere, git included, until the file is removed.
 
   ```sh
   echo 'KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512' | sudo tee /etc/ssh/ssh_config.d/050-post-quantum.conf
@@ -728,22 +727,21 @@ aren't.
 
   `ssh -G github.com | grep ^kexalgorithms` then starts with
   `mlkem768x25519-sha256`
-- **Arch**: OpenSSH 10.6 offers `mlkem768x25519-sha256` first. Nothing to set
-- **Windows**: its own OpenSSH, 9.5 in Windows 11 24H2, has no post-quantum
-  key exchange (`ssh -Q kex`). Microsoft's builds have both from 10.0 and offer
-  `mlkem768x25519-sha256` first; scoop's `openssh` is that build, and git uses
-  it (section 5). `ssh` at a prompt is still Windows' own, since System32 comes
-  first on PATH
+- **Arch**: OpenSSH's defaults put them first. Nothing to set
+- **Windows**: git uses scoop's `openssh` (section 5), Microsoft's build, which
+  keeps up with Microsoft's releases and puts them first. Windows' own OpenSSH
+  moves only with Windows, and `ssh` at a prompt runs it, since System32 comes
+  first on PATH: `ssh -Q kex` shows whether it has them
 
 The monthly update flags an ssh that offers github.com anything else first,
 or that stops at its config, with the line it stops at.
 The desktop's sshd (section 3) offers the post-quantum ones first too, and the
 client's order decides, so a Mac set as above logs in to it post-quantum.
 
-**HTTPS and DNS.** Nothing to set: the client offers `X25519MLKEM768`, and the
-server decides. The exceptions are macOS's own curl, `/usr/bin/curl`, whose
-LibreSSL 3.3.6 offers X25519 only, and Windows' own TLS, Schannel, which
-`curl.exe` and PowerShell use: in Windows 11 24H2 it offers X25519 only.
+**HTTPS and DNS.** Nothing to set: the client offers `X25519MLKEM768` when its
+TLS library has it, and the server decides. Helium and the command-line tools
+move with their own updates. The OS's own TLS, which macOS's `/usr/bin/curl`
+and Windows' `curl.exe` and PowerShell use, moves only with the OS.
 Cloudflare's servers take `X25519MLKEM768`, so this shows what a curl
 negotiates:
 
@@ -752,23 +750,23 @@ curl -s https://www.cloudflare.com/cdn-cgi/trace | grep kex=
 ```
 
 and on Windows, `curl.exe -s https://www.cloudflare.com/cdn-cgi/trace | Select-String kex=`.
-`kex=X25519MLKEM768` is post-quantum; macOS's own curl and Windows' `curl.exe`
-get `kex=X25519`. On Arch, this shows what a server negotiates, here GitHub's:
+`kex=X25519MLKEM768` is post-quantum; `kex=X25519` isn't. On Arch, this shows
+what a server negotiates, here GitHub's:
 
 ```sh
 openssl s_client -connect github.com:443 -brief </dev/null 2>&1 | grep -iE 'group|temp key'
 ```
 
 `X25519MLKEM768` is post-quantum; a `Peer Temp Key` of `X25519` isn't. gh's
-token, which travels to GitHub over HTTPS, waits on GitHub.
+token travels to GitHub over HTTPS, so it's post-quantum once GitHub's server
+is.
 
 **ferry's hub.** ferry encrypts what it puts on the hub with age, through
 pyrage, to one key per project, `~/.config/ferry/<project>/identity`
 (`~\.config\ferry\` on Windows). Whoever copies the hub's files can open them
-once X25519 falls, so these keys move first. pyrage 1.4.0 makes only X25519
-keys; age's post-quantum key, `age1pq1…`, ML-KEM-768 with X25519, comes with its
-move to rage 0.13, and ferry makes that kind once it's on that pyrage. A key is
-post-quantum when its public key starts with `age1pq1`:
+once X25519 falls, so these keys move first, to age's post-quantum key,
+`age1pq1…`, ML-KEM-768 with X25519, once pyrage, and so ferry, makes that
+kind. A key is post-quantum when its public key starts with `age1pq1`:
 
 ```sh
 grep -h '^# public key' ~/.config/ferry/*/identity | cut -c1-22
@@ -788,17 +786,18 @@ Then, for each project, at home, with the share mounted:
 A copy of the hub made before the rekey, such as a backup of the share, stays
 readable with the old key.
 
-**Keys that sign.** OpenSSH 10.6 makes post-quantum SSH keys,
-`ssh-keygen -t mldsa44-ed25519`, ML-DSA-44 with Ed25519, and each machine that
-signs or checks a signature with one needs OpenSSH 10.6 or later.
+**Keys that sign.** OpenSSH's post-quantum SSH key is `ssh-mldsa44-ed25519`,
+ML-DSA-44 with Ed25519, made with `ssh-keygen -t mldsa44-ed25519`. Each
+machine that signs or checks a signature with one needs an ssh whose
+`ssh -Q key` lists that type; `ssh-mldsa44-ed25519@openssh.com` is a different
+one.
 
 - `github` and `signing_key` (section 5) stay RSA and Ed25519 until GitHub
   lists the type among its supported keys
-- The Macs' logins to the desktop: its sshd already has a post-quantum host
-  key, `/etc/ssh/ssh_host_mldsa44_ed25519_key`, and takes post-quantum login
-  keys. A Mac's key moves once macOS's own ssh is 10.6 or later (`ssh -V`).
-  Homebrew's `openssh` is, but has no Keychain integration, which section 5's
-  passphrases rely on
+- The Macs' logins to the desktop: its sshd has a post-quantum host key,
+  `/etc/ssh/ssh_host_mldsa44_ed25519_key`, and takes post-quantum login keys. A
+  Mac's key moves once macOS's own ssh has the type. Homebrew's `openssh` has
+  no Keychain integration, which section 5's passphrases rely on
 - KeePassXC's passkeys use what each site asks for, ES256 or EdDSA; a
   post-quantum one needs ML-DSA in both KeePassXC and the site. KeeShare signs
   what it shares with an RSA key KeePassXC keeps per machine

@@ -106,9 +106,10 @@ update() {
     insecure+=("the DNS over HTTPS profile $line (SECURITY.md section 9)")
   done
   # Section 11: ssh, git's included, offers a post-quantum key exchange first.
-  # macOS's crypto/apple.conf moves ecdh-sha2-nistp256 to the front, unless
-  # 050-post-quantum.conf is read before it. An ssh older than 9.9 stops at
-  # that file's line, and then connects nowhere: its error names the line
+  # macOS's crypto.conf can put a classical one in front, unless
+  # 050-post-quantum.conf is read before it. An ssh that doesn't know that
+  # file's names stops at its line, and then connects nowhere: its error names
+  # the line
   local ssh_conf kex lines why at
   if ssh_conf=$(ssh -G github.com 2>&1); then
     kex=$(awk '$1 == "kexalgorithms" { split($2, a, ","); print a[1] }' <<<$ssh_conf)
@@ -118,7 +119,7 @@ update() {
     lines=(${(f)ssh_conf})
     why=${${(M)lines:#* line [0-9]*: *}[1]:-$lines[1]}
     at='its config'
-    [[ $why == *050-post-quantum.conf* ]] && at='050-post-quantum.conf, which needs ssh 9.9 or later (ssh -V)'
+    [[ $why == *050-post-quantum.conf* ]] && at='050-post-quantum.conf, whose two key exchanges ssh -Q kex has to list'
     insecure+=("ssh stops at $at, so it connects nowhere, git included: $why (SECURITY.md section 11)")
   fi
 

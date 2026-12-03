@@ -782,7 +782,7 @@ What needs what:
 |---|---|
 | `pwsh` | Windows Terminal's shell, and `install_modules.ps1`. Update it with `scoop update pwsh` from Windows PowerShell — scoop runs inside pwsh and can't replace it from there |
 | `oh-my-posh`, `zoxide`, `fzf`, `fd`, `bat`, `duf` | The PowerShell profile |
-| `openssh` | git's ssh, through `git/gitconfig.windows`. It's Microsoft's build, so it reaches the ssh-agent service, and unlike Windows' own it has a post-quantum key exchange ([SECURITY.md section 11](SECURITY.md#11-post-quantum-cryptography)). Its shims come after System32 on PATH, so `ssh` at a prompt is still Windows' own |
+| `openssh` | git's ssh, through `git/gitconfig.windows`. It's Microsoft's build, so it reaches the ssh-agent service, and it keeps up with Microsoft's releases, post-quantum key exchange included, while Windows' own moves only with Windows ([SECURITY.md section 11](SECURITY.md#11-post-quantum-cryptography)). Its shims come after System32 on PATH, so `ssh` at a prompt is still Windows' own |
 | `delta` | git's pager |
 | `less` | delta and bat, for paging. scoop's git keeps its own `less` off PATH |
 | `vcredist2022` | Windows Terminal. Its installer asks for elevation |

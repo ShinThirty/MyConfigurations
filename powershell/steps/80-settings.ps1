@@ -153,10 +153,9 @@
                 }
             }
         }
-        # SECURITY.md section 11: the ssh git uses, scoop's openssh, offers a post-quantum key exchange first,
-        # as Microsoft's OpenSSH does from 10.0 unless a KexAlgorithms line says otherwise. Windows' own, 9.5,
-        # has none. An ssh that stops at its config connects nowhere: its error names the line. "$_" turns
-        # stderr's records into text
+        # SECURITY.md section 11: the ssh git uses, scoop's openssh, offers a post-quantum key exchange first
+        # unless a KexAlgorithms line says otherwise. An ssh that stops at its config connects nowhere: its
+        # error names the line. "$_" turns stderr's records into text
         $sshCommand = git config --get core.sshCommand
         $ssh = $sshCommand -replace ' .*' -replace '^~', $HOME
         if (-not ($ssh -and (Test-Path $ssh))) {
@@ -169,7 +168,7 @@
             } else {
                 $kex = (($sshConf | Where-Object { $_ -like 'kexalgorithms *' }) -split '[ ,]')[1]
                 if ($kex -notmatch '^(mlkem|sntrup)') {
-                    $insecure.Add("git's ssh, $sshCommand, offers github.com $($kex ? $kex : 'no key exchange') first, which isn't post-quantum: an OpenSSH for Windows older than 10.0 (-V), or a KexAlgorithms line in ~\.ssh\config or $env:ProgramData\ssh\ssh_config puts it there (SECURITY.md section 11)")
+                    $insecure.Add("git's ssh, $sshCommand, offers github.com $($kex ? $kex : 'no key exchange') first, which isn't post-quantum: an ssh without one (-Q kex), or a KexAlgorithms line in ~\.ssh\config or $env:ProgramData\ssh\ssh_config puts it there (SECURITY.md section 11)")
                 }
             }
         }
