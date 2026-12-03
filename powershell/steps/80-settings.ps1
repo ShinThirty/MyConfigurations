@@ -153,19 +153,23 @@
                 }
             }
         }
-        # SECURITY.md section 11: Windows' own ssh, which git uses, offers a post-quantum key exchange first,
-        # as OpenSSH does from 9.0 unless a KexAlgorithms line says otherwise. An ssh that stops at its
-        # config connects nowhere: its error names the line. "$_" turns stderr's records into text
-        $ssh = "$env:SystemRoot\System32\OpenSSH\ssh.exe"
-        if (Test-Path $ssh) {
+        # SECURITY.md section 11: the ssh git uses, scoop's openssh, offers a post-quantum key exchange first,
+        # as Microsoft's OpenSSH does from 10.0 unless a KexAlgorithms line says otherwise. Windows' own, 9.5,
+        # has none. An ssh that stops at its config connects nowhere: its error names the line. "$_" turns
+        # stderr's records into text
+        $sshCommand = git config --get core.sshCommand
+        $ssh = $sshCommand -replace ' .*' -replace '^~', $HOME
+        if (-not ($ssh -and (Test-Path $ssh))) {
+            $insecure.Add($sshCommand ? "git's ssh, $sshCommand, isn't installed: scoop install openssh (SECURITY.md section 11)" : "git has no core.sshCommand, which git\gitconfig.windows sets (SECURITY.md section 5)")
+        } else {
             $sshConf = @(& $ssh -G github.com 2>&1 | ForEach-Object { "$_" })
             if ($LASTEXITCODE -ne 0) {
                 $why = ($sshConf | Where-Object { $_ -match ' line \d+: ' } | Select-Object -First 1) ?? ($sshConf | Select-Object -First 1)
-                $insecure.Add("ssh stops at its config, so it connects nowhere, git included: $why (SECURITY.md section 11)")
+                $insecure.Add("git's ssh stops at its config, so git connects nowhere: $why (SECURITY.md section 11)")
             } else {
                 $kex = (($sshConf | Where-Object { $_ -like 'kexalgorithms *' }) -split '[ ,]')[1]
                 if ($kex -notmatch '^(mlkem|sntrup)') {
-                    $insecure.Add("ssh offers github.com $($kex ? $kex : 'no key exchange') first, which isn't post-quantum: Windows' OpenSSH is older than 9.0 (ssh -V), or a KexAlgorithms line in ~\.ssh\config or $env:ProgramData\ssh\ssh_config puts it there (SECURITY.md section 11)")
+                    $insecure.Add("git's ssh, $sshCommand, offers github.com $($kex ? $kex : 'no key exchange') first, which isn't post-quantum: an OpenSSH for Windows older than 10.0 (-V), or a KexAlgorithms line in ~\.ssh\config or $env:ProgramData\ssh\ssh_config puts it there (SECURITY.md section 11)")
                 }
             }
         }
@@ -173,7 +177,7 @@
             Write-Warn "$($insecure.Count) of SECURITY.md's settings not as it says, listed below"
             $insecure | ForEach-Object { $todo.Add("Security: $_") }
         } else {
-            Write-Ok "the firewall and Defender are on, LLMNR and NetBIOS off, SMB signed, DNS over TLS, and ssh's key exchange post-quantum"
+            Write-Ok "the firewall and Defender are on, LLMNR and NetBIOS off, SMB signed, DNS over TLS, and git's ssh post-quantum"
         }
     }
 }

@@ -401,12 +401,13 @@ ssh-add $HOME\.ssh\github $HOME\.ssh\signing_key
 ```
 
 Git for Windows runs its own ssh and ssh-keygen, which can't reach that
-service, so point git at Windows' own, in `git/gitconfig.windows`'s `[core]`
-and `[gpg "ssh"]` sections:
+service, so `git/gitconfig.windows`'s `[core]` and `[gpg "ssh"]` sections point
+git at Microsoft's builds. ssh is scoop's `openssh`, since Windows' own has no
+post-quantum key exchange (section 11), and ssh-keygen is Windows' own:
 
 ```
 [core]
-	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
+	sshCommand = ~/scoop/apps/openssh/current/ssh.exe
 [gpg "ssh"]
 	program = C:/Windows/System32/OpenSSH/ssh-keygen.exe
 ```
@@ -687,9 +688,9 @@ least as strong as the classical one alone.
 
 | What | Algorithm | Post-quantum |
 |---|---|---|
-| SSH connections, the desktop's sshd included | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Yes, where the server offers it; macOS needs the setting below |
-| HTTPS: Helium, and command-line tools such as gh, aws and curl | `X25519MLKEM768` key exchange, the default in Chromium, OpenSSL 3.5 and later, and Go 1.24 and later | Yes, where the server offers it: AWS's and Cloudflare's do, GitHub's doesn't yet. Not macOS's own curl, whose LibreSSL 3.3.6 offers X25519 only |
-| DNS over TLS (Arch, Windows) and over HTTPS (macOS) | The same, to the resolver | Yes on Arch, with Cloudflare's; on macOS and Windows, the OS's own TLS decides |
+| SSH connections, the desktop's sshd included | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Yes, where the server offers it; macOS needs the setting below, and on Windows only scoop's ssh, which git uses, has it |
+| HTTPS: Helium, and command-line tools such as gh, aws and curl | `X25519MLKEM768` key exchange, the default in Chromium, OpenSSL 3.5 and later, and Go 1.24 and later | Yes, where the server offers it: AWS's and Cloudflare's do, GitHub's doesn't yet. Not macOS's own curl, whose LibreSSL 3.3.6 offers X25519 only, nor Windows' own TLS, Schannel, which `curl.exe` and PowerShell use: it offers X25519 only |
+| DNS over TLS (Arch, Windows) and over HTTPS (macOS) | The same, to the resolver | Yes on Arch, with Cloudflare's; on macOS and Windows, the OS's own TLS decides, and Windows' offers X25519 only |
 | KeePassXC's databases | AES-256, ChaCha20 or Twofish: 256-bit symmetric | Nothing to move: against a quantum computer, a 256-bit key keeps 128 bits of strength |
 | The share | An NTLMv2 login and SMB signing: no public-key cryptography | Nothing to move. What crosses the network is signed, not encrypted, so what's sensitive on the share encrypts itself: KeePassXC's database, ferry's hub |
 | ferry's hub | age, to an X25519 key per project | Not yet (below) |
@@ -705,7 +706,8 @@ connection uses, on macOS and Arch:
 ssh -vT git@github.com 2>&1 | grep 'kex: algorithm'
 ```
 
-and on Windows, `ssh -vT git@github.com 2>&1 | Select-String 'kex: algorithm'`.
+and on Windows, with the ssh git uses,
+`~\scoop\apps\openssh\current\ssh.exe -vT git@github.com 2>&1 | Select-String 'kex: algorithm'`.
 `mlkem768x25519-sha256` and `sntrup761x25519-sha512`, with or without
 `@openssh.com`, are post-quantum; `curve25519-sha256` and the `ecdh-sha2-` ones
 aren't.
@@ -727,8 +729,11 @@ aren't.
   `ssh -G github.com | grep ^kexalgorithms` then starts with
   `mlkem768x25519-sha256`
 - **Arch**: OpenSSH 10.6 offers `mlkem768x25519-sha256` first. Nothing to set
-- **Windows**: its own OpenSSH, which git uses (section 5), offers a
-  post-quantum key exchange first from version 9.0 (`ssh -V`). Nothing to set
+- **Windows**: its own OpenSSH, 9.5 in Windows 11 24H2, has no post-quantum
+  key exchange (`ssh -Q kex`). Microsoft's builds have both from 10.0 and offer
+  `mlkem768x25519-sha256` first; scoop's `openssh` is that build, and git uses
+  it (section 5). `ssh` at a prompt is still Windows' own, since System32 comes
+  first on PATH
 
 The monthly update flags an ssh that offers github.com anything else first,
 or that stops at its config, with the line it stops at.
@@ -736,16 +741,19 @@ The desktop's sshd (section 3) offers the post-quantum ones first too, and the
 client's order decides, so a Mac set as above logs in to it post-quantum.
 
 **HTTPS and DNS.** Nothing to set: the client offers `X25519MLKEM768`, and the
-server decides. The exception is macOS's own curl, `/usr/bin/curl`: its
-LibreSSL 3.3.6 offers X25519 only. Cloudflare's servers take `X25519MLKEM768`,
-so this shows what a curl negotiates:
+server decides. The exceptions are macOS's own curl, `/usr/bin/curl`, whose
+LibreSSL 3.3.6 offers X25519 only, and Windows' own TLS, Schannel, which
+`curl.exe` and PowerShell use: in Windows 11 24H2 it offers X25519 only.
+Cloudflare's servers take `X25519MLKEM768`, so this shows what a curl
+negotiates:
 
 ```sh
 curl -s https://www.cloudflare.com/cdn-cgi/trace | grep kex=
 ```
 
-`kex=X25519MLKEM768` is post-quantum; macOS's own curl gets `kex=X25519`. On
-Arch, this shows what a server negotiates, here GitHub's:
+and on Windows, `curl.exe -s https://www.cloudflare.com/cdn-cgi/trace | Select-String kex=`.
+`kex=X25519MLKEM768` is post-quantum; macOS's own curl and Windows' `curl.exe`
+get `kex=X25519`. On Arch, this shows what a server negotiates, here GitHub's:
 
 ```sh
 openssl s_client -connect github.com:443 -brief </dev/null 2>&1 | grep -iE 'group|temp key'
@@ -814,8 +822,8 @@ It lists what isn't as set under **Security** in what's left at the end:
   connected adapter, and an SMB client that requires signing, refuses guest
   logins and has no SMB 1; and DNS over TLS on, DNS over HTTPS off, and a TLS
   host with no plain fallback for each DNS server a connected adapter has
-  (MIGRATION.windows.md section 5.6); and section 11's Windows' own ssh:
-  reading its config, with a post-quantum key exchange first
+  (MIGRATION.windows.md section 5.6); and section 11's ssh, the one git
+  uses: installed, reading its config, with a post-quantum key exchange first
 - **Arch** (`arch/steps/80-settings.zsh`): ufw enabled and on, section 3's
   LLMNR off, `sign` on each SMB share in `/etc/fstab` with its login
   readable only by root, and sshd taking keys only, on IPv4 only, with no ufw

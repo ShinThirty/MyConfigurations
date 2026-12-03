@@ -734,6 +734,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 irm get.scoop.sh | iex
 
 scoop install git                     # first — buckets are git repos; bundles Git Credential Manager
+scoop install openssh                 # git's ssh (SECURITY.md section 5)
 scoop bucket add extras
 scoop bucket add nerd-fonts
 
@@ -781,6 +782,7 @@ What needs what:
 |---|---|
 | `pwsh` | Windows Terminal's shell, and `install_modules.ps1`. Update it with `scoop update pwsh` from Windows PowerShell — scoop runs inside pwsh and can't replace it from there |
 | `oh-my-posh`, `zoxide`, `fzf`, `fd`, `bat`, `duf` | The PowerShell profile |
+| `openssh` | git's ssh, through `git/gitconfig.windows`. It's Microsoft's build, so it reaches the ssh-agent service, and unlike Windows' own it has a post-quantum key exchange ([SECURITY.md section 11](SECURITY.md#11-post-quantum-cryptography)). Its shims come after System32 on PATH, so `ssh` at a prompt is still Windows' own |
 | `delta` | git's pager |
 | `less` | delta and bat, for paging. scoop's git keeps its own `less` off PATH |
 | `vcredist2022` | Windows Terminal. Its installer asks for elevation |
@@ -903,8 +905,9 @@ expected — the signature is valid, its key just isn't listed here.
 The keys have a passphrase. [SECURITY.md section 5](SECURITY.md#5-ssh-keys)
 adds them to Windows' ssh-agent, which keeps them through restarts, so nothing
 asks for it day to day; until then, ssh and each signed commit ask for it.
-`git/gitconfig.windows` points git at Windows' own OpenSSH, the one that
-reaches that agent.
+`git/gitconfig.windows` points git at Microsoft's OpenSSH, which reaches that
+agent: scoop's `openssh` for ssh ([section 6](#6-packages-scoop)), and Windows'
+own ssh-keygen.
 
 `git/gitconfig.windows` sets `useConfigOnly` and no email, so every commit
 fails with *Author identity unknown* until each clone has its own — in the
@@ -1386,8 +1389,8 @@ open, and runs the cleanup below. It ends with what's left, which is some of:
   real-time protection off, the share's name not in the hosts file, LLMNR or
   NetBIOS on, SMB signing no longer required, guest logins allowed or SMB 1
   installed, a DNS server without TLS only ([section 5.6](#56-dns-over-tls)), or
-  ssh stopping at its config or offering a key exchange that isn't
-  post-quantum first
+  git's ssh missing, stopping at its config, or offering a key exchange that
+  isn't post-quantum first
   ([SECURITY.md section 12](SECURITY.md#12-what-the-monthly-update-checks))
 - **Claude Code** — a native copy its updater left in `~\.local` to delete
   ([section 12.1](#121-apps)), or a `~\.claude\settings.json` that isn't valid
