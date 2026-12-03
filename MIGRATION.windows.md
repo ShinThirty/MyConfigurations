@@ -1386,7 +1386,8 @@ open, and runs the cleanup below. It ends with what's left, which is some of:
   real-time protection off, the share's name not in the hosts file, LLMNR or
   NetBIOS on, SMB signing no longer required, guest logins allowed or SMB 1
   installed, a DNS server without TLS only ([section 5.6](#56-dns-over-tls)), or
-  ssh offering a key exchange that isn't post-quantum first
+  ssh stopping at its config or offering a key exchange that isn't
+  post-quantum first
   ([SECURITY.md section 12](SECURITY.md#12-what-the-monthly-update-checks))
 - **Claude Code** — a native copy its updater left in `~\.local` to delete
   ([section 12.1](#121-apps)), or a `~\.claude\settings.json` that isn't valid

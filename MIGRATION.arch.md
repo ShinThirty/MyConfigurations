@@ -674,8 +674,8 @@ open, and runs the cleanup below. It ends with what's left, which is some of:
 - **Security**: ufw off or not installed, LLMNR on, an SMB share in
   `/etc/fstab` without `sign` or with a login you can read without root,
   sshd taking passwords or listening on IPv6, a ufw rule letting port 22 in
-  from any network, DNS that can go out in plain text, or ssh offering a key
-  exchange that isn't post-quantum first
+  from any network, DNS that can go out in plain text, or ssh stopping at its
+  config or offering a key exchange that isn't post-quantum first
   ([section 1](#1-install-arch),
   [SECURITY.md section 12](SECURITY.md#12-what-the-monthly-update-checks))
 - **aria2**: a unit that isn't enabled: `systemctl --user enable --now` it

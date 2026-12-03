@@ -154,12 +154,19 @@
             }
         }
         # SECURITY.md section 11: Windows' own ssh, which git uses, offers a post-quantum key exchange first,
-        # as OpenSSH does from 9.0 unless a KexAlgorithms line says otherwise
+        # as OpenSSH does from 9.0 unless a KexAlgorithms line says otherwise. An ssh that stops at its
+        # config connects nowhere: its error names the line. "$_" turns stderr's records into text
         $ssh = "$env:SystemRoot\System32\OpenSSH\ssh.exe"
         if (Test-Path $ssh) {
-            $kex = ((& $ssh -G github.com 2>$null | Where-Object { $_ -like 'kexalgorithms *' }) -split '[ ,]')[1]
-            if ($kex -notmatch '^(mlkem|sntrup)') {
-                $insecure.Add("ssh offers github.com $($kex ? $kex : 'no key exchange') first, which isn't post-quantum: Windows' OpenSSH is older than 9.0 (ssh -V), or a KexAlgorithms line in ~\.ssh\config or $env:ProgramData\ssh\ssh_config puts it there (SECURITY.md section 11)")
+            $sshConf = @(& $ssh -G github.com 2>&1 | ForEach-Object { "$_" })
+            if ($LASTEXITCODE -ne 0) {
+                $why = ($sshConf | Where-Object { $_ -match ' line \d+: ' } | Select-Object -First 1) ?? ($sshConf | Select-Object -First 1)
+                $insecure.Add("ssh stops at its config, so it connects nowhere, git included: $why (SECURITY.md section 11)")
+            } else {
+                $kex = (($sshConf | Where-Object { $_ -like 'kexalgorithms *' }) -split '[ ,]')[1]
+                if ($kex -notmatch '^(mlkem|sntrup)') {
+                    $insecure.Add("ssh offers github.com $($kex ? $kex : 'no key exchange') first, which isn't post-quantum: Windows' OpenSSH is older than 9.0 (ssh -V), or a KexAlgorithms line in ~\.ssh\config or $env:ProgramData\ssh\ssh_config puts it there (SECURITY.md section 11)")
+                }
             }
         }
         if ($insecure) {

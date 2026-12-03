@@ -495,7 +495,8 @@ and runs the cleanup below. It ends with what's left, which is some of:
   lock, the firewall and stealth mode, AirPlay Receiver, the automatic
   security updates, a mounted share's name not in `/etc/hosts`, a line
   missing from `/etc/nsmb.conf`, the DNS over HTTPS profile missing or
-  switched off, or ssh offering a key exchange that isn't post-quantum first
+  switched off, or ssh stopping at its config or offering a key exchange
+  that isn't post-quantum first
   ([SECURITY.md section 12](SECURITY.md#12-what-the-monthly-update-checks));
   or Wi-Fi networks the cleanup didn't forget, below
 - **Claude Code** — `~/.claude/settings.json` isn't valid JSON, so the script

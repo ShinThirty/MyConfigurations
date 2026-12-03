@@ -730,7 +730,8 @@ aren't.
 - **Windows**: its own OpenSSH, which git uses (section 5), offers a
   post-quantum key exchange first from version 9.0 (`ssh -V`). Nothing to set
 
-The monthly update flags an ssh that offers github.com anything else first.
+The monthly update flags an ssh that offers github.com anything else first,
+or that stops at its config, with the line it stops at.
 The desktop's sshd (section 3) offers the post-quantum ones first too, and the
 client's order decides, so a Mac set as above logs in to it post-quantum.
 
@@ -805,16 +806,16 @@ It lists what isn't as set under **Security** in what's left at the end:
   Responses and system files* on, section 3's share name: each mounted
   share's name in `/etc/hosts` and `/etc/nsmb.conf`'s three lines;
   section 9's DNS over HTTPS profile: installed, matching
-  `mac/dns-over-https.sh`, and Enabled; and section 11's post-quantum key
-  exchange first in ssh
+  `mac/dns-over-https.sh`, and Enabled; and section 11's ssh: reading its
+  config, with a post-quantum key exchange first
 - **Windows** (`powershell/steps/80-settings.ps1`): the firewall on for all
   three profiles, Defender's real-time protection, section 3's share name:
   each mapped share's name in the hosts file, LLMNR off, NetBIOS off on each
   connected adapter, and an SMB client that requires signing, refuses guest
   logins and has no SMB 1; and DNS over TLS on, DNS over HTTPS off, and a TLS
   host with no plain fallback for each DNS server a connected adapter has
-  (MIGRATION.windows.md section 5.6); and section 11's post-quantum key
-  exchange first in Windows' own ssh
+  (MIGRATION.windows.md section 5.6); and section 11's Windows' own ssh:
+  reading its config, with a post-quantum key exchange first
 - **Arch** (`arch/steps/80-settings.zsh`): ufw enabled and on, section 3's
   LLMNR off, `sign` on each SMB share in `/etc/fstab` with its login
   readable only by root, and sshd taking keys only, on IPv4 only, with no ufw
@@ -822,8 +823,8 @@ It lists what isn't as set under **Security** in what's left at the end:
   systemd-resolved running, in strict mode globally and on each link with DNS
   servers, and `/etc/resolv.conf` pointing at it (MIGRATION.arch.md section 1);
   section 7's KeePassXC Secret Service on, and no gh token in plain text
-  in `~/.config/gh/hosts.yml`; and section 11's post-quantum key exchange
-  first in ssh
+  in `~/.config/gh/hosts.yml`; and section 11's ssh: reading its config,
+  with a post-quantum key exchange first
 
 On all three, more come up under other headings: a missing `rpc-secret=`
 in aria2's config under **aria2** (`51-aria2`), and under **Reset**, a Helium

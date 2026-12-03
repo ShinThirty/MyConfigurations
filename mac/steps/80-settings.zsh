@@ -107,10 +107,18 @@ update() {
   done
   # Section 11: ssh, git's included, offers a post-quantum key exchange first.
   # macOS's crypto/apple.conf moves ecdh-sha2-nistp256 to the front, unless
-  # 050-post-quantum.conf is read before it
-  local kex=$(ssh -G github.com 2>/dev/null | awk '$1 == "kexalgorithms" { split($2, a, ","); print a[1] }')
-  [[ $kex == (mlkem|sntrup)* ]] ||
-    insecure+=("ssh offers github.com ${kex:-no key exchange} first, which isn't post-quantum: /etc/ssh/ssh_config.d/050-post-quantum.conf puts the post-quantum ones first (SECURITY.md section 11)")
+  # 050-post-quantum.conf is read before it. An ssh older than 9.9 stops at
+  # that file's line, and then connects nowhere: its error names the line
+  local ssh_conf kex lines why
+  if ssh_conf=$(ssh -G github.com 2>&1); then
+    kex=$(awk '$1 == "kexalgorithms" { split($2, a, ","); print a[1] }' <<<$ssh_conf)
+    [[ $kex == (mlkem|sntrup)* ]] ||
+      insecure+=("ssh offers github.com ${kex:-no key exchange} first, which isn't post-quantum: /etc/ssh/ssh_config.d/050-post-quantum.conf puts the post-quantum ones first (SECURITY.md section 11)")
+  else
+    lines=(${(f)ssh_conf})
+    why=(${(M)lines:#* line [0-9]*: *})
+    insecure+=("ssh stops at its config, so it connects nowhere, git included, and an ssh older than 9.9 (ssh -V) stops at 050-post-quantum.conf's line: ${why[1]:-$lines[1]} (SECURITY.md section 11)")
+  fi
 
   # Helium's policies come from a configuration profile built from
   # helium/policies.json, and its new tab page from the custom-ntp flag

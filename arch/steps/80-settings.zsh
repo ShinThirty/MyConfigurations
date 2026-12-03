@@ -163,13 +163,22 @@ update() {
   fi
 
   # SECURITY.md section 11: ssh, git's included, offers a post-quantum key
-  # exchange first, as OpenSSH does unless a KexAlgorithms line says otherwise
-  local kex=$(ssh -G github.com 2>/dev/null | awk '$1 == "kexalgorithms" { split($2, a, ","); print a[1] }')
-  if [[ $kex == (mlkem|sntrup)* ]]; then
-    ok "ssh offers a post-quantum key exchange first, $kex"
+  # exchange first, as OpenSSH does unless a KexAlgorithms line says otherwise.
+  # An ssh that stops at its config connects nowhere: its error names the line
+  local ssh_conf kex lines why
+  if ! ssh_conf=$(ssh -G github.com 2>&1); then
+    lines=(${(f)ssh_conf})
+    why=(${(M)lines:#* line [0-9]*: *})
+    warn "ssh can't read its config, listed below"
+    todo+=("Security: ssh stops at its config, so it connects nowhere, git included: ${why[1]:-$lines[1]} (SECURITY.md section 11)")
   else
-    warn "ssh's key exchange isn't post-quantum, listed below"
-    todo+=("Security: ssh offers github.com ${kex:-no key exchange} first, which isn't post-quantum: a KexAlgorithms line in ~/.ssh/config or /etc/ssh/ssh_config.d puts it there (SECURITY.md section 11)")
+    kex=$(awk '$1 == "kexalgorithms" { split($2, a, ","); print a[1] }' <<<$ssh_conf)
+    if [[ $kex == (mlkem|sntrup)* ]]; then
+      ok "ssh offers a post-quantum key exchange first, $kex"
+    else
+      warn "ssh's key exchange isn't post-quantum, listed below"
+      todo+=("Security: ssh offers github.com ${kex:-no key exchange} first, which isn't post-quantum: a KexAlgorithms line in ~/.ssh/config or /etc/ssh/ssh_config.d puts it there (SECURITY.md section 11)")
+    fi
   fi
 
   # A new tab opens helium/newtab.html through the custom-ntp flag
