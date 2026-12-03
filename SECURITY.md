@@ -688,7 +688,7 @@ least as strong as the classical one alone.
 | What | Algorithm | Post-quantum |
 |---|---|---|
 | SSH connections, the desktop's sshd included | `mlkem768x25519-sha256` or `sntrup761x25519-sha512` key exchange | Yes, where the server offers it; macOS needs the setting below |
-| HTTPS: Helium, and command-line tools such as gh, aws and curl | `X25519MLKEM768` key exchange, the default in Chromium, OpenSSL 3.5 and later, and Go 1.24 and later | Yes, where the server offers it: AWS's and Cloudflare's do, GitHub's doesn't yet |
+| HTTPS: Helium, and command-line tools such as gh, aws and curl | `X25519MLKEM768` key exchange, the default in Chromium, OpenSSL 3.5 and later, and Go 1.24 and later | Yes, where the server offers it: AWS's and Cloudflare's do, GitHub's doesn't yet. Not macOS's own curl, whose LibreSSL 3.3.6 offers X25519 only |
 | DNS over TLS (Arch, Windows) and over HTTPS (macOS) | The same, to the resolver | Yes on Arch, with Cloudflare's; on macOS and Windows, the OS's own TLS decides |
 | KeePassXC's databases | AES-256, ChaCha20 or Twofish: 256-bit symmetric | Nothing to move: against a quantum computer, a 256-bit key keeps 128 bits of strength |
 | The share | An NTLMv2 login and SMB signing: no public-key cryptography | Nothing to move. What crosses the network is signed, not encrypted, so what's sensitive on the share encrypts itself: KeePassXC's database, ferry's hub |
@@ -715,7 +715,10 @@ aren't.
   link to `crypto/apple.conf`, whose `KexAlgorithms ^ecdh-sha2-nistp256` moves
   it to the front. ssh keeps the first value it reads for an option, and reads
   `ssh_config.d` in name order, so a file there that sorts first puts the
-  post-quantum ones back in front, for every account on the Mac:
+  post-quantum ones back in front, for every account on the Mac. It needs ssh
+  9.9 or later (`ssh -V`), the first to know both names: an older one stops at
+  the line, with `Bad SSH2 KexAlgorithms`, and connects nowhere, git included,
+  until the file is removed.
 
   ```sh
   echo 'KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512' | sudo tee /etc/ssh/ssh_config.d/050-post-quantum.conf
@@ -732,7 +735,16 @@ The desktop's sshd (section 3) offers the post-quantum ones first too, and the
 client's order decides, so a Mac set as above logs in to it post-quantum.
 
 **HTTPS and DNS.** Nothing to set: the client offers `X25519MLKEM768`, and the
-server decides. On Arch, this shows what a server negotiates, here GitHub's:
+server decides. The exception is macOS's own curl, `/usr/bin/curl`: its
+LibreSSL 3.3.6 offers X25519 only. Cloudflare's servers take `X25519MLKEM768`,
+so this shows what a curl negotiates:
+
+```sh
+curl -s https://www.cloudflare.com/cdn-cgi/trace | grep kex=
+```
+
+`kex=X25519MLKEM768` is post-quantum; macOS's own curl gets `kex=X25519`. On
+Arch, this shows what a server negotiates, here GitHub's:
 
 ```sh
 openssl s_client -connect github.com:443 -brief </dev/null 2>&1 | grep -iE 'group|temp key'
