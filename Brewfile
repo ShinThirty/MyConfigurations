@@ -107,6 +107,8 @@ cask "font-symbols-only-nerd-font"
 
 # --- Go tools (installed to $GOPATH/bin, not Homebrew) ---
 # nvim's Go setup runs these: the LSP server, formatters, linter and debugger.
+# The monthly update's 30-go step installs and updates them on all three
+# platforms, reading this list.
 go "golang.org/x/tools/gopls"
 go "golang.org/x/tools/cmd/goimports"
 go "github.com/go-delve/delve/cmd/dlv"

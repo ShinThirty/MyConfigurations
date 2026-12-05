@@ -748,6 +748,8 @@ scoop install neovim extras/neovim-qt gitui yazi
 scoop install 7zip ffmpeg jq poppler resvg imagemagick
 # nvim: parsers are compiled; mason installs npm, pypi and cargo packages
 scoop install tree-sitter mingw nodejs rustup-gnu python
+# nvim's Go setup; the monthly update installs its tools
+scoop install go
 # Desktop
 scoop install extras/glazewm extras/sharex extras/oculante
 # The NVIDIA driver (below)
@@ -793,6 +795,7 @@ What needs what:
 | `nodejs` | mason, for nvim's npm packages |
 | `rustup-gnu` | mason, for nvim's cargo packages. The GNU toolchain needs no Visual Studio |
 | `python` | mason, for nvim's pypi packages |
+| `go` | nvim's Go setup, which runs the `Brewfile`'s `go` lines: gopls, goimports, gofumpt, golangci-lint and dlv. The monthly update installs and updates them ([section 15](#15-monthly-updates)), so its first run doubles as the install; by hand it's `go install <path>@latest` for each. They land in `~\go\bin`, which the package's installer puts on PATH for new terminals |
 | `mpv`, `yt-dlp` | The profile's `music` function |
 | `sharex` | Screenshots and screen recording (`glazewm/README.md`) |
 | `oculante` | The image viewer ([section 9](#9-desktop)) |
@@ -1228,8 +1231,8 @@ folder under `~\.claude\projects\`. Have Claude fold it in, run `ferry`, and
 delete the old folder once it's in.
 
 **Regenerate rather than copy:** `~\scoop\apps`, `~\.rustup`, `~\.cargo`,
-`%LOCALAPPDATA%\nvim-data` (lazy.nvim and mason rebuild it), `~\.cache`,
-`~\.prettierd`, `~\.local`, and every app's cache dir.
+`~\go`, `%LOCALAPPDATA%\nvim-data` (lazy.nvim and mason rebuild it),
+`~\.cache`, `~\.prettierd`, `~\.local`, and every app's cache dir.
 
 ---
 
@@ -1280,7 +1283,7 @@ matter as long as Z: is mapped with a user name ([section 10](#10-network-share-
 # in a new Windows Terminal tab — should open pwsh with the gruvbox prompt
 Get-Item $HOME\.gitconfig, $HOME\.config\git\ignore, $env:LOCALAPPDATA\nvim, $HOME\.glzr\glazewm\config.yaml,
     $HOME\scoop\persist\windows-terminal\settings\settings.json | Select-Object FullName, LinkType, Target
-which fzf fd rg bat zoxide yazi delta less gitui nvim mpv tree-sitter cc node cargo
+which fzf fd rg bat zoxide yazi delta less gitui nvim mpv tree-sitter cc node cargo go
 ```
 
 Then:
@@ -1337,8 +1340,8 @@ the toast API pwsh lacks. Both scripts keep their state in
 ~\MyConfigurations\powershell\update.ps1
 ```
 
-It opens Settings → Windows Update, updates scoop and its apps, runs
-`rustup update`, `uv python upgrade`, `uv tool upgrade --all`, nvim's `Lazy! sync` and `MasonToolsUpdateSync` (headless; the
+It opens Settings → Windows Update, updates scoop and its apps, reinstalls
+the `Brewfile`'s Go tools at `@latest`, runs `rustup update`, `uv python upgrade`, `uv tool upgrade --all`, nvim's `Lazy! sync` and `MasonToolsUpdateSync` (headless; the
 parsers rebuild themselves the next time nvim starts), `ya pkg upgrade` and
 `Update-PSResource`, prints the BIOS and driver versions, brings aria2's
 installed copies back in line with the repo (restarting aria2 if its config
@@ -1361,6 +1364,10 @@ open, and runs the cleanup below. It ends with what's left, which is some of:
 - **Apps that were running** — scoop skips an app whose files are in use. The
   script lists them and waits while you quit them; aria2 it stops and restarts
   itself
+- **Go tools** — a `go install` that failed (its output is above), or tools
+  the `Brewfile` doesn't list: `go install` never removes anything, so
+  binaries from older lists sit in `~\go\bin` and never update. Delete them
+  or add them to the `Brewfile`
 - **nvim** — a plugin `Lazy! sync` couldn't update, a mason package that's
   still behind (`:Mason`, then `U`), or an nvim stopped for running past its
   time limit (10 minutes; 2 for mason's check). nvim exits 0 whatever happens,
@@ -1403,12 +1410,15 @@ open, and runs the cleanup below. It ends with what's left, which is some of:
   ([section 12.1](#helium))
 
 **The cleanup.** `update.ps1` ends with it. Without asking, it removes old
-scoop versions and their downloads, uninstalls the uv Pythons that
+scoop versions and their downloads, empties the Go module cache
+(`go clean -modcache`), uninstalls the uv Pythons that
 `uv python upgrade` replaced, runs `uv cache prune`, removes old
-PowerShell module versions, and deletes TEMP files older than 7 days. Venvs
-point at uv's minor-version junction, which moved to the new release, so only
-a venv made against the old one directly keeps it; the summary names the venv
-to recreate. A module version loaded in the session, or a
+PowerShell module versions, and deletes TEMP files older than 7 days. Go
+never prunes its module cache, and each month's `go install @latest` adds
+another set; Go projects download what they need again on their next build.
+Venvs point at uv's minor-version junction, which moved to the new release, so
+only a venv made against the old one directly keeps it; the summary names the
+venv to recreate. A module version loaded in the session, or a
 TEMP file in use, waits for next month. Then it lists the driver packages
 nothing needs and asks before deleting them: third-party packages no device
 uses, and packages that only devices unplugged for over 30 days use, whose
