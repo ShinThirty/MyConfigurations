@@ -50,6 +50,12 @@ external keyboard takes it when you plug it in again, the built-in one at the
 next login. macOS saves it per keyboard, so run it again for a keyboard new to
 the Mac. The monthly update checks every keyboard connected.
 
+**The 🌐 key changes the input source**, in System Settings → Keyboard → Press
+🌐 key to: Change Input Source. ⌃Space, macOS's own shortcut for it, is code
+completion in IntelliJ and nvim; `intellij/apply-keymap.darwin.sh`
+([section 3](#3-apps-and-tools-not-covered-by-the-brewfile)) turns it off. The
+monthly update checks the 🌐 key.
+
 **Displays**, in System Settings → Displays: the built-in on **More Space**,
 which looks like 2056×1329 on a 16" MacBook Pro and 1800×1169 on a 14", and the
 27" LG HDR 4K at **2560×1440**. macOS draws each at twice that size and scales it
@@ -203,6 +209,18 @@ JetBrains IDE is installed. Install the **IdeaVim** and **Which-Key** plugins
 from the IDE's Marketplace: the config's `set which-key` needs the second for
 its key-binding popup. The other plugins it loads (surround, commentary,
 NERDTree, …) are built into IdeaVim.
+
+**IntelliJ's keymap.** With IntelliJ and JetBrains Client quit, after each has
+started once, `intellij/apply-keymap.darwin.sh`. It makes
+`intellij/keymap.darwin.xml`, "macOS AeroSpace", the keymap in every IntelliJ
+settings folder: IntelliJ's macOS keymap with ⌘ added to each ⌃⌥ shortcut,
+which AeroSpace would take (Optimize Imports is ⌃⌥⌘O). It also turns off the macOS shortcuts that take
+keys the keymap uses: Terminal's man page Services (⇧⌘A, ⇧⌘M), Show Help menu
+(⇧⌘/), Show contextual menu (⌃↩), moving between Spaces (⌃←, ⌃→), which
+AeroSpace's workspaces replace, and window tiling (fn+⌃ and fn+⌃⇧ with an arrow,
+F, C or R), which AeroSpace's tiling replaces, and selecting an input source
+(⌃Space, ⌃⌥Space), which the 🌐 key replaces (section 1). The script's header has the full list, and
+`cheatsheet.md` which keys belong to whom.
 
 **Helium**, the browser, configured from `helium/` as on Arch and Windows. It
 updates itself (`helium://settings/help`), and its cask is marked
@@ -439,7 +457,9 @@ still resolves to Homebrew's in a login shell, that the settings from
 section 1 and SECURITY.md are still as set, Helium's policies match `policies.json` and a
 new tab still opens `newtab.html`, and
 KeePassXC's match `keepassxc/keepassxc.ini` and `keepassxc_local.ini`, with its launch agent current and loaded and
-the local copy of the database read-only and current, turns
+the local copy of the database read-only and current, IntelliJ's keymap is
+`intellij/keymap.darwin.xml` and the macOS shortcuts it needs are still off,
+turns
 Claude Code's own update checks back off if `~/.claude/settings.json` has lost
 `DISABLE_AUTOUPDATER`, compares Helium's new tab links with the sites you open,
 and runs the cleanup below. It ends with what's left, which is some of:
@@ -487,8 +507,9 @@ and runs the cleanup below. It ends with what's left, which is some of:
   [section 1](#1-clone-and-bootstrap), a Helium policy
   (rerun `helium/apply-policies.sh`) or its new tab page (rerun
   `helium/apply-preferences.sh`), or a KeePassXC setting or its launch
-  agent (rerun `keepassxc/apply-settings.sh`), all in
-  [section 3](#3-apps-and-tools-not-covered-by-the-brewfile), or the local
+  agent (rerun `keepassxc/apply-settings.sh`), or IntelliJ's keymap or a
+  macOS shortcut it needs off (rerun `intellij/apply-keymap.darwin.sh`), all
+  in [section 3](#3-apps-and-tools-not-covered-by-the-brewfile), or the local
   copy of the database writable or behind (run `keepassxc/sync.sh`,
   [section 4](#4-personal-data-to-bring-over))
 - **Security** — a setting from SECURITY.md that isn't as it says: the screen

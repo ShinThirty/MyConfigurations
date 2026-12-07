@@ -148,6 +148,16 @@ types into whatever window has focus. `voice-dictate doctor` checks the setup.
 
 ## IdeaVim (leader: space)
 
+### Who owns which keys (macOS, `intellij/keymap.darwin.xml`)
+| Keys         | Owner                                        |
+|--------------|----------------------------------------------|
+| ctrl+alt(+shift) | AeroSpace, in every app                  |
+| ctrl         | vim in the editor, IntelliJ elsewhere        |
+| leader       | IdeaVim: the editor's actions                |
+| cmd          | IntelliJ: its actions, in every window       |
+| globe        | macOS: the next input source (ctrl+space is completion) |
+| ctrl+alt+cmd | IntelliJ's own ctrl+alt shortcuts, moved: ctrl+alt+cmd+O optimize imports, +H call hierarchy, +R / +D run / debug config, +I auto-indent |
+
 ### General
 | Key         | Action              |
 |-------------|---------------------|

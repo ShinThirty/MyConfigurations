@@ -20,6 +20,7 @@ Configs, linked in by the symlink maps:
 - `aria2/` - the config, and an install script for each platform
 - `helium/` - the browser's policies and preferences, and the scripts that apply them
 - `keepassxc/` - the settings every machine shares, and the scripts that apply them and start it at login
+- `intellij/` - IntelliJ's keymap on macOS, out of AeroSpace's way, and the script that applies it
 - `voice/` - `voice-dictate`, hold-to-talk dictation (Arch)
 - `iphone/` - read-only checks of the iPhone, run from the Mac
 

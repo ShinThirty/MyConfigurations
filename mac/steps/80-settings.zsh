@@ -1,7 +1,7 @@
 # What a macOS update can quietly reset: the login shell's PATH, the settings
 # MIGRATION.md and SECURITY.md have you make by hand, Helium's policies and new
-# tab page, and KeePassXC's settings, launch agent and read-only copy of the
-# database
+# tab page, KeePassXC's settings, launch agent and read-only copy of the
+# database, and IntelliJ's keymap and the macOS shortcuts it needs off
 
 update() {
   info 'Settings'
@@ -25,6 +25,8 @@ update() {
     'dragging a window to the menu bar fills the screen again: turn it off in System Settings → Desktop & Dock (MIGRATION.md section 1)'
     com.apple.dock expose-group-apps 1
     'Mission Control no longer groups windows by app: turn it on in System Settings → Desktop & Dock (MIGRATION.md section 1)'
+    com.apple.HIToolbox AppleFnUsageType 1
+    'the Globe key no longer changes the input source: System Settings → Keyboard → Press Globe key to (MIGRATION.md section 1)'
     com.apple.desktopservices DSDontWriteNetworkStores 1
     'Finder writes .DS_Store files to network shares again (MIGRATION.md section 1): defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true'
     com.apple.desktopservices DSDontWriteUSBStores 1
@@ -144,12 +146,19 @@ update() {
       drift+=("KeePassXC's $line (run keepassxc/sync.sh, MIGRATION.md section 4)")
     done
   fi
+  # IntelliJ's keymap, out of AeroSpace's way, in each settings folder, and the
+  # macOS shortcuts that take its keys turned off (MIGRATION.md section 3)
+  if [[ -n $(print -l ~/Library/Application\ Support/JetBrains/IntelliJIdea*(N/)) ]]; then
+    for line in ${(f)"$($DOTFILES/intellij/apply-keymap.darwin.sh --check)"}; do
+      drift+=("$line (rerun intellij/apply-keymap.darwin.sh with IntelliJ quit, MIGRATION.md section 3)")
+    done
+  fi
 
   if (( $#drift )); then
     warn "$#drift changed, listed below"
     todo+=("Reset: "${^drift})
   else
-    ok "git resolves to $resolved; the settings MIGRATION.md makes, Helium's policies and new tab page, and KeePassXC's settings are as set"
+    ok "git resolves to $resolved; the settings MIGRATION.md makes, Helium's policies and new tab page, KeePassXC's settings, and IntelliJ's keymap are as set"
   fi
   if (( $#insecure )); then
     warn "$#insecure of SECURITY.md's settings not as it says, listed below"
