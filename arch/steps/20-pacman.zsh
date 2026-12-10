@@ -16,6 +16,15 @@ update() {
   info 'System and AUR packages'
   paru -Syu || todo+=("paru -Syu didn't finish; run it again")
 
+  # pacman's fontconfig hook rebuilds the system font cache as root, which never
+  # reads ~/.config/fontconfig/fonts.conf, so its scan-time rules (text symbols
+  # such as ✔ and ⚠ taken from Noto Color Emoji, which kitty draws blank) are
+  # gone until a user cache is built. The newer cache wins
+  if (( $+commands[fc-cache] )); then
+    fc-cache -f && ok "font cache rebuilt with fonts.conf's rules" ||
+      warn "fc-cache -f failed, so fonts.conf's scan-time rules may not apply"
+  fi
+
   # An upgrade replaces a binary under the process running it, which keeps the
   # old version until restarted: /proc shows its exe as deleted. Checked rather
   # than this run's upgrades, so a day-to-day paru's are caught too.
