@@ -35,9 +35,10 @@ update() {
   local left=(${(f)"$(brew outdated --quiet)"})
   (( $#left )) && todo+=("Still outdated: brew upgrade $left")
 
-  # Entries added on another Mac, or never installed on this one
+  # Entries added on another Mac, or never installed on this one. Go lines are
+  # left out: the Go tools step after this one installs each of them
   local missing=(${(f)"$(brew bundle check --file="$DOTFILES/Brewfile" --verbose 2>&1 |
-    sed -n 's/^→ .* \([^ ]*\) needs to be .*/\1/p')"})
+    sed -n '/^→ Go Package /d; s/^→ .* \([^ ]*\) needs to be .*/\1/p')"})
   (( $#missing )) && todo+=("Not installed from the Brewfile: $missing (brew bundle install --file=$DOTFILES/Brewfile)")
 
   # Mostly deprecated and disabled casks, which brew no longer updates. The
