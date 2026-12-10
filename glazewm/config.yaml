@@ -84,6 +84,7 @@ window_rules:
       - window_process: { equals: 'calculator' }
       - window_process: { equals: 'msiexec' }
       - window_process: { equals: 'Installer' }
+      - window_process: { equals: 'KeePassXC' }
 
 binding_modes:
   # resize mode (alt+r to enter, escape/enter to exit)
