@@ -57,6 +57,10 @@
                 if ($value -ne $want) { $drift.Add("$key\$name is $($value ?? 'missing'), expected $want (section 5)") }
             }
         }
+        # Section 5.5's wake timers, which belong to the active power plan
+        if ((powercfg /q SCHEME_CURRENT SUB_SLEEP RTCWAKE) -match 'Current (AC|DC) Power Setting Index: 0x0*[1-9a-f]') {
+            $drift.Add('wake timers are on in the power plan, so scheduled tasks can wake the PC from sleep (section 5.5)')
+        }
         if ((Get-Service DiagTrack).StartType -ne 'Disabled') { $drift.Add('the DiagTrack service is no longer disabled (section 5.3)') }
         if ([Environment]::GetEnvironmentVariable('POWERSHELL_TELEMETRY_OPTOUT', 'User') -ne '1') {
             $drift.Add('POWERSHELL_TELEMETRY_OPTOUT is no longer set (section 5.3)')

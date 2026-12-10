@@ -694,6 +694,19 @@ Set-ItemProperty $k -Name ScoobeSystemSettingEnabled -Value 0 -Type DWord
 Get-ScheduledTask -TaskPath '\SoftLanding\*' -ErrorAction SilentlyContinue | Disable-ScheduledTask | Out-Null
 ```
 
+**No waking from sleep.** Windows Update wakes the PC to install updates (the
+UpdateOrchestrator task *Schedule Wake To Work*), and other scheduled tasks
+can too. With wake timers off, only you and your devices wake it. The setting
+belongs to the power plan, so set it again after switching plans.
+`powercfg /lastwake`, or the Power-Troubleshooter events in the System log,
+name what woke it:
+
+```powershell
+powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 0
+powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 0
+powercfg /setactive SCHEME_CURRENT
+```
+
 ### 5.6 DNS over TLS
 
 DNS goes to Cloudflare over TLS, as on Arch. The router hands out Cloudflare's
