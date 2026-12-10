@@ -1,7 +1,7 @@
 [[plugin.deps]]
 use = "yazi-rs/plugins:mime-ext"
-rev = "1ef5fe0"
-hash = "b9b3ba0d1e0067fa0b729db184b85fdd"
+rev = "bebf713"
+hash = "606a2b2f306ad947de3fc805ad9ecee3"
 
 [[flavor.deps]]
 use = "bennyyip/gruvbox-dark"
