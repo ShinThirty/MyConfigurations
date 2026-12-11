@@ -259,3 +259,8 @@ on-mode-changed = []
 [[on-window-detected]]
     if.app-id = 'com.fidelity.activetrader'
     run = 'move-node-to-workspace F'
+
+# Float every KeePassXC window
+[[on-window-detected]]
+    if.app-id = 'org.keepassxc.keepassxc'
+    run = 'layout floating'
