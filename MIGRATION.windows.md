@@ -91,7 +91,7 @@ $items = @(
     'AppData\Roaming\osu\storage.ini', 'AppData\Roaming\osu\framework.ini'
     # optional history
     'AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt'
-    'AppData\Local\zoxide\db.zo'
+    'AppData\Local\zoxide\db.txt'
 )
 # robocopy prints only errors. /R:1 /W:1 skips a locked file instead of retrying it for
 # days; /XJ skips junctions like Documents\My Music, which point back at other folders
@@ -1224,7 +1224,7 @@ link handler that has changed.
 | `~\Downloads` | Kept for its few personal exports |
 | osu! lazer | Data stays on the external SSD at `E:\osu`. Before the first launch, put `storage.ini` (`FullPath = E:\osu`) and `framework.ini` back in `%APPDATA%\osu\`. The SSD must be E: ([section 3.7](#37-first-login)) |
 | Skyrim saves and INIs | `Documents\My Games\` — in OneDrive, so they sync back |
-| Shell history | PSReadLine's `ConsoleHost_history.txt` and zoxide's `db.zo` — optional, same paths |
+| Shell history | PSReadLine's `ConsoleHost_history.txt` and zoxide's `db.txt` — optional, same paths |
 
 **Claude's memory for this repo** comes from the hub on the share, through
 [ferry](https://github.com/ShinThirty/ferry) and `ferry.toml`, not from the
