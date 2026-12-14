@@ -75,6 +75,12 @@ window_rules:
     match:
       - window_process: { equals: 'ShareX' }
 
+  # ignore Overwatch: in exclusive fullscreen it minimizes when GlazeWM moves, resizes or
+  # refocuses its window
+  - commands: ['ignore']
+    match:
+      - window_process: { equals: 'Overwatch' }
+
   # float common dialogs and utilities
   - commands: ['set-floating']
     match:
