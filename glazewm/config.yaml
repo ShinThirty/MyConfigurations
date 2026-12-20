@@ -81,6 +81,12 @@ window_rules:
     match:
       - window_process: { equals: 'Overwatch' }
 
+  # ignore Mental Omega's game (gamemd): when GlazeWM manages it, the taskbar stays above the
+  # fullscreen game, a click in the top 48px lands on the taskbar, and the game minimizes
+  - commands: ['ignore']
+    match:
+      - window_process: { equals: 'gamemd' }
+
   # float common dialogs and utilities
   - commands: ['set-floating']
     match:
