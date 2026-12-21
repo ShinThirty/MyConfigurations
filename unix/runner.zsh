@@ -14,6 +14,11 @@
 # 10 the OS, 20 the package manager, 3x toolchains, 4x shell and editor
 # plugins, 5x the platform's own extras, 8x checks.
 
+# zsh loads the module behind =~ at its first use, from a directory named for its
+# version. The pacman step can replace that directory while this zsh runs, and a
+# module that fails to load ends the script, so it's loaded here, before any step
+zmodload zsh/regex
+
 info() { printf '\n\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$*" }
 ok()   { printf '  \033[32m✅\033[0m %s\n' "$*" }
 skip() { printf '  \033[90m•\033[0m  %s\n' "$*" }
