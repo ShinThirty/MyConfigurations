@@ -18,6 +18,7 @@
             # 5.2
             'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' = @{ 'Scancode Map' = '00000000000000000300000001003A003A00010000000000' }
             'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' = @{ AppsUseLightTheme = 0; SystemUsesLightTheme = 0 }
+            "$p\Windows\Personalization" = @{ LockScreenImage = "$env:APPDATA\Microsoft\Windows\Themes\TranscodedWallpaper"; NoChangingLockScreen = 1 }
             'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' = @{ '{645FF040-5081-101B-9F08-00AA002F954E}' = 1 }
             # TaskbarLocation 1: the taskbar at the top
             'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' = @{ HideFileExt = 0; TaskbarLocation = 1 }

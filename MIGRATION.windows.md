@@ -533,6 +533,19 @@ Set-ItemProperty $k -Name AppsUseLightTheme -Value 0
 Set-ItemProperty $k -Name SystemUsesLightTheme -Value 0
 ```
 
+**Lock screen follows the wallpaper.** `TranscodedWallpaper` is the copy Windows
+keeps of the current wallpaper. The *Force a specific default lock screen and
+logon image* policy points the lock screen at it, so a new wallpaper is there
+from the next lock. That policy sets only the default, which a picture chosen in
+Settings overrides; *Prevent changing lock screen and logon image* stops that,
+and greys out the picture in Settings → Personalization → Lock screen:
+
+```powershell
+$k = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization'
+reg add $k /v LockScreenImage /t REG_SZ /d "$env:APPDATA\Microsoft\Windows\Themes\TranscodedWallpaper" /f
+reg add $k /v NoChangingLockScreen /t REG_DWORD /d 1 /f
+```
+
 **No Recycle Bin on the desktop** — the same switch as Personalization →
 Themes → Desktop icon settings, but it works whether or not Personalization is
 locked. It only hides the icon; `shell:RecycleBinFolder` still opens the bin.
