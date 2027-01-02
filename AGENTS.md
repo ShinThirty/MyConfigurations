@@ -53,6 +53,9 @@ Coding agents:
 - `ferry.toml`, `.claude/settings.json` - ferry keeps Claude Code's memory for this repo in step
   across the machines, through an encrypted hub on tp-share; the hooks pull at session start and push
   at session end. Each machine enrolls by hand, from its MIGRATION runbook
+- `.memory/` - gitignored: ferry's link to that memory, one fact a file. Claude Code loads its index
+  itself; any other agent reads `.memory/MEMORY.md` first, then the files that bear on the task. To
+  add a fact, write a file like the others and its line in the index
 
 ## Conventions
 

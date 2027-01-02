@@ -78,5 +78,7 @@ tags
 # Helium caches an unpacked theme next to its manifest
 helium/theme/Cached Theme.pak
 
-# ferry: this machine's sync state for ferry.toml
+# ferry: this machine's sync state for ferry.toml, and its link to Claude Code's memory for
+# this repo (no slash after it: git takes a symlink for a file)
 .ferry/
+.memory
